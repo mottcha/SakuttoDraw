@@ -471,4 +471,86 @@ describe('event guards (textAutoResize, touch WYSIWYG, Ctrl multi-select, fast l
       vi.useRealTimers();
     }
   });
+
+  it('blocks Full-mode selection->lasso toggle pre-emptively and restores selection from lasso/hand on desktop & mobile toolbars', () => {
+    vi.useFakeTimers();
+    try {
+      const setActiveTool = vi.fn();
+      const updateScene = vi.fn();
+      let appState: Record<string, unknown> = {
+        activeTool: { type: 'selection', locked: false },
+        preferredSelectionTool: { type: 'selection', initialized: true },
+      };
+      attachExcalidrawAPI({
+        getAppState: () => appState,
+        setActiveTool,
+        updateScene,
+      } as unknown as ExcalidrawImperativeAPI);
+
+      const desktopSelBtn = document.createElement('button');
+      desktopSelBtn.setAttribute('data-testid', 'toolbar-selection');
+      const desktopReactClick = vi.fn();
+      desktopSelBtn.addEventListener('click', desktopReactClick);
+      const stack = document.createElement('div');
+      stack.className = 'Stack_horizontal';
+      stack.append(desktopSelBtn);
+      const desktopToolbar = document.createElement('div');
+      desktopToolbar.className = 'App-toolbar';
+      desktopToolbar.append(stack);
+
+      const mobileSelBtn = document.createElement('button');
+      mobileSelBtn.setAttribute('data-testid', 'toolbar-selection');
+      const mobileReactClick = vi.fn();
+      mobileSelBtn.addEventListener('click', mobileReactClick);
+      const mobileFreedrawBtn = document.createElement('button');
+      mobileFreedrawBtn.setAttribute('data-testid', 'toolbar-freedraw');
+      const mobileBar = document.createElement('div');
+      mobileBar.className = 'mobile-toolbar';
+      mobileBar.append(mobileSelBtn, mobileFreedrawBtn);
+      const mobileToolbar = document.createElement('div');
+      mobileToolbar.className = 'App-toolbar';
+      mobileToolbar.append(mobileBar);
+
+      document.body.append(desktopToolbar, mobileToolbar);
+
+      const cleanup = installPrimaryToolRestoreGuard();
+      try {
+        // Already on selection with preferredSelectionTool === 'selection': click is blocked before Excalidraw can toggle to lasso
+        desktopSelBtn.click();
+        mobileSelBtn.click();
+        expect(desktopReactClick).not.toHaveBeenCalled();
+        expect(mobileReactClick).not.toHaveBeenCalled();
+        expect(setActiveTool).not.toHaveBeenCalled();
+
+        // Explicit lasso from Extra Tools menu: click passes through and normalizes back to selection
+        appState = {
+          activeTool: { type: 'lasso', locked: false },
+          preferredSelectionTool: { type: 'lasso', initialized: true },
+        };
+        mobileSelBtn.click();
+        expect(mobileReactClick).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(30);
+        expect(updateScene).toHaveBeenCalledWith(
+          expect.objectContaining({
+            appState: { preferredSelectionTool: { type: 'selection', initialized: true } },
+          }),
+        );
+        expect(setActiveTool).toHaveBeenCalledWith({ type: 'selection' });
+
+        // Mobile freedraw button also triggers primary tool restore guard
+        setActiveTool.mockClear();
+        appState = {
+          activeTool: { type: 'selection', locked: false },
+          preferredSelectionTool: { type: 'selection', initialized: true },
+        };
+        mobileFreedrawBtn.click();
+        vi.advanceTimersByTime(30);
+        expect(setActiveTool).toHaveBeenCalledWith({ type: 'freedraw' });
+      } finally {
+        cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

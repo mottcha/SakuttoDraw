@@ -222,6 +222,8 @@ describe('storageBridge, filesDb & debounced persistence race prevention', () =>
     expect(initial.elements?.length).toBe(1);
     expect(initial.files?.['file-abc']).toBeTruthy();
     expect(initial.files?.['file-abc']?.dataURL).toBe('data:image/png;base64,iVBORw0KGgo=');
+    expect(initial.appState?.preferredSelectionTool).toEqual({ type: 'selection', initialized: true });
+    expect('preferredSelectionTool' in JSON.parse(localStorage.getItem(LS_STATE_KEY) || '{}')).toBe(false);
   });
 
   it('resolves cleanly without hanging when an IndexedDB transaction aborts', async () => {

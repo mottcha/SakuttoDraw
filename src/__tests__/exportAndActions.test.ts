@@ -191,6 +191,7 @@ describe('export filtering & apiActions', () => {
         appState: expect.objectContaining({
           ...prefsToAppStatePatch(prefs),
           currentItemStrokeColor: DEFAULT_PEN_COLOR,
+          preferredSelectionTool: { type: 'selection', initialized: true },
         }),
       }),
     );
@@ -502,10 +503,13 @@ describe('export filtering & apiActions', () => {
       expect(fallbackRes).toMatchObject({ ok: true, mode: 'save', format: 'png' });
       expect(URL.createObjectURL).toHaveBeenCalled();
 
-      // File load sets nextAppState.name from File.name
+      // File load sets nextAppState.name from File.name and pins preferredSelectionTool/activeTool off lasso
       const loadSpy = vi.spyOn(excalidraw, 'loadFromBlob').mockResolvedValueOnce({
         elements: [],
-        appState: {},
+        appState: {
+          preferredSelectionTool: { type: 'lasso', initialized: true },
+          activeTool: { type: 'lasso', customType: null, locked: false, fromSelection: false, lastActiveTool: null },
+        },
         files: {},
       } as never);
       updateScene.mockClear();
@@ -513,7 +517,11 @@ describe('export filtering & apiActions', () => {
       expect(await runDirectFileLoadWithApi(mockApi, file, { lang: 'en', showToast: toastFn })).toBe(true);
       expect(updateScene).toHaveBeenCalledWith(
         expect.objectContaining({
-          appState: expect.objectContaining({ name: 'roadmap' }),
+          appState: expect.objectContaining({
+            name: 'roadmap',
+            preferredSelectionTool: { type: 'selection', initialized: true },
+            activeTool: expect.objectContaining({ type: 'selection' }),
+          }),
         }),
       );
       loadSpy.mockRestore();
@@ -678,6 +686,7 @@ describe('export filtering & apiActions', () => {
           gridModeEnabled: false,
           name: null,
           selectedElementIds: {},
+          preferredSelectionTool: { type: 'selection', initialized: true },
         }),
       }),
     );

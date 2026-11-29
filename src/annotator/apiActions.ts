@@ -17,6 +17,7 @@ import type {
   ExportOpts,
   Prefs,
 } from '../types/annotator';
+import { PINNED_SELECTION_TOOL } from '../excalidraw/domContract';
 import { getMessages } from '../i18n/messages';
 import {
   awaitPendingBackupTasks,
@@ -512,7 +513,10 @@ export async function runInstantResetWithApi(
     currentItemStrokeColor: penColor,
   };
   api.updateScene({
-    appState: restoredAppStatePatch as never,
+    appState: {
+      ...restoredAppStatePatch,
+      preferredSelectionTool: PINNED_SELECTION_TOOL,
+    } as never,
     captureUpdate: CaptureUpdateAction.NEVER,
   });
   // Cancel any onChange debounce queued synchronously by resetScene() / updateScene()
@@ -602,6 +606,10 @@ export async function restoreCanvasBackupWithApi(
 
   const nextAppState: Record<string, unknown> = {
     ...currentAppState,
+    preferredSelectionTool: PINNED_SELECTION_TOOL,
+    ...(currentAppState?.activeTool?.type === 'lasso'
+      ? { activeTool: { ...currentAppState.activeTool, type: 'selection' as const } }
+      : {}),
     viewBackgroundColor: backup.appState.viewBackgroundColor,
     gridSize: backup.appState.gridSize,
     gridStep: backup.appState.gridStep,
@@ -834,9 +842,14 @@ export async function runDirectFileLoadWithApi(
     const loadedBase = fileName ? sanitizeFileBaseName(fileName) : '';
     const nextName =
       loadedBase && !isUntitledExcalidrawName(loadedBase) ? loadedBase : undefined;
+    const baseActiveTool = loaded.appState?.activeTool ?? currentAppState?.activeTool;
     const nextAppState = {
       ...currentAppState,
       ...loaded.appState,
+      preferredSelectionTool: PINNED_SELECTION_TOOL,
+      ...(baseActiveTool?.type === 'lasso'
+        ? { activeTool: { ...baseActiveTool, type: 'selection' as const } }
+        : {}),
       ...(nextName ? { name: nextName } : {}),
       ...(defaultPenColor
         ? { currentItemStrokeColor: normalizeHexColor(defaultPenColor, DEFAULT_PEN_COLOR) }

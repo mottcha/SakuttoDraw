@@ -1,7 +1,9 @@
 // Event guards: text auto-resize, Ctrl multi-select, fast load/save, primary tool restore.
+import { CaptureUpdateAction } from '@excalidraw/excalidraw';
 import {
   EXCALIDRAW_SELECTORS,
   EXCALIDRAW_TESTIDS,
+  PINNED_SELECTION_TOOL,
   testIdSelector,
 } from '../../excalidraw/domContract';
 import { isMacPlatform, silently } from '../../utils/common';
@@ -343,9 +345,28 @@ export function installPrimaryToolRestoreGuard(): () => void {
         }
       });
     } else if (tid === EXCALIDRAW_TESTIDS.selection) {
+      const appState = silently(() => runtime.api?.getAppState());
+      const curType = appState?.activeTool?.type;
+      const prefType = appState?.preferredSelectionTool?.type ?? 'selection';
+      // Prevent Full-mode SelectionToolButton from toggling selection -> lasso (which clears selection)
+      // and avoid redundant popover/state churn when selection is already active.
+      if (curType === 'selection' && prefType === 'selection') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        return;
+      }
       scheduleRestore(() => {
-        const curType = silently(() => runtime.api?.getAppState()?.activeTool?.type);
-        if (runtime.api && (curType === 'lasso' || curType === 'hand')) {
+        if (!runtime.api) return;
+        const nextState = silently(() => runtime.api?.getAppState());
+        const nextType = nextState?.activeTool?.type;
+        if (nextState?.preferredSelectionTool && nextState.preferredSelectionTool.type !== 'selection') {
+          runtime.api.updateScene({
+            appState: { preferredSelectionTool: PINNED_SELECTION_TOOL },
+            captureUpdate: CaptureUpdateAction.NEVER,
+          });
+        }
+        if (nextType === 'lasso' || nextType === 'hand') {
           runtime.api.setActiveTool({ type: 'selection' });
         }
       });

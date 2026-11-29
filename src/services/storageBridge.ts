@@ -1,7 +1,7 @@
 import { FONT_FAMILY } from '@excalidraw/excalidraw';
 import type { BinaryFiles, ExcalidrawInitialDataState } from '@excalidraw/excalidraw/types';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
-import { EXCALIDRAW_LS_KEYS } from '../excalidraw/domContract';
+import { EXCALIDRAW_LS_KEYS, PINNED_SELECTION_TOOL } from '../excalidraw/domContract';
 import { detectBrowserLang, normalizeAppLang } from '../i18n/messages';
 import type {
   AppLang,
@@ -571,6 +571,7 @@ export async function loadInitialSceneData(
           ? savedState.currentItemStrokeColor
           : defaultPenColor,
       ...prefsToAppStatePatch(prefs),
+      preferredSelectionTool: PINNED_SELECTION_TOOL,
       fontTopPicks: savedTopPicks as NonNullable<ExcalidrawInitialDataState['appState']>['fontTopPicks'],
       theme: resolveTheme(prefs.themeMode),
     },
