@@ -28,6 +28,11 @@ export const EXCALIDRAW_LS_KEYS = {
   desktopUIMode: 'excalidraw.desktopUIMode',
 } as const;
 
+export const PINNED_SELECTION_TOOL = {
+  type: 'selection',
+  initialized: true,
+} as const;
+
 export const EXCALIDRAW_CLASSES = {
   appToolbarDivider: 'App-toolbar__divider',
   compactActionButton: 'compact-action-button',
@@ -100,7 +105,8 @@ export const EXCALIDRAW_SELECTORS = {
   wysiwygTextarea: 'textarea.excalidraw-wysiwyg',
   toolbar: '.App-toolbar',
   toolbarStack: '.App-toolbar .Stack_horizontal',
-  toolbarPrimaryButton: '.App-toolbar .Stack_horizontal > button[data-testid]',
+  toolbarPrimaryButton:
+    '.App-toolbar .Stack_horizontal > button[data-testid], .App-toolbar .mobile-toolbar > button[data-testid]',
   mobileToolbar: '.App-toolbar .mobile-toolbar',
   extraToolsTrigger: '.App-toolbar__extra-tools-trigger',
   topRightContainer: '.layer-ui__wrapper__top-right, .excalidraw-ui-top-right',
