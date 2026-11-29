@@ -7,14 +7,20 @@ import {
   downloadLanguageFontSet,
   getAllLanguageSetCacheStatuses,
 } from '../annotator/cjkFontManager';
-import { attachExcalidrawAPI, runtime } from '../annotator/quickAnnotator/runtime';
+import {
+  attachExcalidrawAPI,
+  runtime,
+  setResetBackupMeta,
+} from '../annotator/quickAnnotator/runtime';
 import {
   refreshCjkCacheStatuses,
   resetCjkFontStoreForTests,
   toggleLanguageFontCache,
 } from '../components/cjkFontStore';
+import { CustomSettingsVisualPanel } from '../components/CustomSettingsPanel';
 import { PreferencesVisualPanel } from '../components/PreferencesPanel';
 import { SakuttoRedactPanel } from '../components/SakuttoRedactPanel';
+import * as canvasBackupDb from '../services/canvasBackupDb';
 import { resetDomAndRuntime } from './testHelpers';
 
 describe('components & CJK font store interactions', () => {
@@ -225,5 +231,35 @@ describe('components & CJK font store interactions', () => {
     await act(async () => {
       root.unmount();
     });
+  });
+
+  it('clears canvas backup and resets runtime.resetBackupMeta when saveResetBackup is toggled OFF', async () => {
+    const awaitSpy = vi.spyOn(canvasBackupDb, 'awaitPendingBackupTasks').mockResolvedValue();
+    const clearSpy = vi.spyOn(canvasBackupDb, 'clearCanvasBackup').mockResolvedValue(true);
+    setResetBackupMeta({ savedAt: 1700000000000, elementCount: 4 });
+    expect(runtime.resetBackupMeta).toEqual({ savedAt: 1700000000000, elementCount: 4 });
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => {
+        root.render(createElement(CustomSettingsVisualPanel, { lang: 'ja-JP' }));
+      });
+      const toggle = host.querySelector<HTMLButtonElement>('[data-exq-quick-opt="saveResetBackup"]');
+      expect(toggle?.getAttribute('aria-checked')).toBe('true');
+
+      await act(async () => {
+        toggle?.click();
+      });
+      expect(runtime.prefs.quickOpts.saveResetBackup).toBe(false);
+      expect(runtime.resetBackupMeta).toBeNull();
+      expect(awaitSpy).toHaveBeenCalledTimes(1);
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+    }
   });
 });

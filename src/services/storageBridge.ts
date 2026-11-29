@@ -6,6 +6,9 @@ import { detectBrowserLang, normalizeAppLang } from '../i18n/messages';
 import type {
   AppLang,
   BoxSelectionPref,
+  CanvasBackupAppState,
+  CanvasBackupSnapshot,
+  CanvasBackupViewport,
   ExportFormat,
   ExportOpts,
   ExportPreset,
@@ -16,6 +19,7 @@ import type {
   ThemeMode,
 } from '../types/annotator';
 import { normalizeHexColor, silently } from '../utils/common';
+import { registerPendingBackupTask, saveCanvasBackup } from './canvasBackupDb';
 import {
   clearIndexedDbFiles,
   loadFilesFromIndexedDb,
@@ -55,6 +59,7 @@ const DEFAULT_PREFS: Prefs = {
   },
   quickOpts: {
     autoResetOnOpen: true,
+    saveResetBackup: true,
     defaultPenColor: DEFAULT_PEN_COLOR,
     textAutoResize: true,
     fastLoadSave: true,
@@ -280,7 +285,13 @@ export function loadPrefs(
         }
       }
       if (saved.quickOpts && typeof saved.quickOpts === 'object' && !Array.isArray(saved.quickOpts)) {
-        for (const k of ['autoResetOnOpen', 'textAutoResize', 'fastLoadSave', 'modernContextMenu'] as const) {
+        for (const k of [
+          'autoResetOnOpen',
+          'saveResetBackup',
+          'textAutoResize',
+          'fastLoadSave',
+          'modernContextMenu',
+        ] as const) {
           if (typeof saved.quickOpts[k] === 'boolean') base.quickOpts[k] = saved.quickOpts[k];
         }
         if (typeof saved.quickOpts.defaultPenColor === 'string') {
@@ -331,6 +342,107 @@ export function resetPersistedFilesCache(
   persistedFileIdsByIdb.get(idb)?.clear();
 }
 
+export function markPersistedFileIds(
+  idb: IDBFactory | null = typeof indexedDB !== 'undefined' ? indexedDB : null,
+  fileIds: Iterable<string> = [],
+): void {
+  const set = getPersistedFileIdSet(idb);
+  if (!set) return;
+  for (const id of fileIds) {
+    if (id) set.add(id);
+  }
+}
+
+function cloneBackupElements(elements: readonly ExcalidrawElement[]): ExcalidrawElement[] {
+  if (typeof structuredClone === 'function') {
+    return structuredClone([...elements]);
+  }
+  return JSON.parse(JSON.stringify(elements)) as ExcalidrawElement[];
+}
+
+function extractBackupViewport(appState: Record<string, unknown>): CanvasBackupViewport | undefined {
+  const scrollX = appState.scrollX;
+  const scrollY = appState.scrollY;
+  const zoomObj = appState.zoom as { value?: unknown } | undefined;
+  const zoomValue = zoomObj?.value;
+  if (
+    typeof scrollX === 'number' &&
+    Number.isFinite(scrollX) &&
+    typeof scrollY === 'number' &&
+    Number.isFinite(scrollY) &&
+    typeof zoomValue === 'number' &&
+    Number.isFinite(zoomValue) &&
+    zoomValue > 0
+  ) {
+    return { scrollX, scrollY, zoomValue };
+  }
+  return undefined;
+}
+
+export function buildCanvasBackupSnapshot({
+  elements,
+  appState,
+  files,
+  savedAt = Date.now(),
+}: {
+  elements: readonly ExcalidrawElement[];
+  appState: Record<string, unknown>;
+  files: BinaryFiles;
+  savedAt?: number;
+}): CanvasBackupSnapshot {
+  const nonDeleted = elements.filter((el) => !el.isDeleted);
+  const clonedElements = cloneBackupElements(nonDeleted);
+  const snapshotFiles: BinaryFiles = {};
+  if (files) {
+    for (const el of nonDeleted) {
+      if (el.type === 'image') {
+        const fileId = (el as { fileId?: string | null }).fileId;
+        if (fileId && !snapshotFiles[fileId]) {
+          const file = files[fileId];
+          if (file?.id) {
+            snapshotFiles[fileId] = { ...file };
+          }
+        }
+      }
+    }
+  }
+
+  const viewport = extractBackupViewport(appState);
+  const backupAppState: CanvasBackupAppState = {
+    viewBackgroundColor:
+      typeof appState.viewBackgroundColor === 'string' && appState.viewBackgroundColor
+        ? appState.viewBackgroundColor
+        : '#ffffff',
+    gridSize:
+      typeof appState.gridSize === 'number' && Number.isFinite(appState.gridSize)
+        ? appState.gridSize
+        : null,
+    gridStep:
+      typeof appState.gridStep === 'number' && Number.isFinite(appState.gridStep)
+        ? appState.gridStep
+        : 5,
+    gridModeEnabled: Boolean(appState.gridModeEnabled),
+    name: typeof appState.name === 'string' ? appState.name : null,
+    ...(viewport ? { viewport } : {}),
+  };
+
+  return {
+    version: 1,
+    savedAt,
+    elementCount: clonedElements.length,
+    elements: clonedElements,
+    appState: backupAppState,
+    files: snapshotFiles,
+  };
+}
+
+function readStoredValidElements(storage: Storage): ExcalidrawElement[] {
+  const rawEls = silently(() => storage.getItem(LS_ELEMENTS_KEY));
+  if (!rawEls) return [];
+  const parsedEls = silently(() => JSON.parse(rawEls));
+  return Array.isArray(parsedEls) ? parsedEls.filter(isValidStoredElement) : [];
+}
+
 export function bootstrapCleanCanvas({
   storage = typeof localStorage !== 'undefined' ? localStorage : null,
   hash = typeof location !== 'undefined' ? location.hash : '',
@@ -353,9 +465,36 @@ export function bootstrapCleanCanvas({
 
   let autoReset = false;
   if (prefs.quickOpts.autoResetOnOpen) {
+    const shouldBackup = prefs.quickOpts.saveResetBackup;
+    const prevAppState = shouldBackup ? readSavedAppState(storage) : {};
+    const validElements = shouldBackup ? readStoredValidElements(storage) : [];
+
     silently(() => storage.setItem(LS_ELEMENTS_KEY, '[]'));
     resetPersistedFilesCache(idb);
-    void clearIndexedDbFiles(idb);
+
+    if (shouldBackup && validElements.length > 0) {
+      const hasImages = validElements.some(
+        (el) => el.type === 'image' && Boolean((el as { fileId?: string | null }).fileId),
+      );
+      // Queue loadFilesFromIndexedDb BEFORE clearIndexedDbFiles on filesDb's FIFO queue
+      const filesPromise = hasImages ? loadFilesFromIndexedDb(idb) : Promise.resolve<BinaryFiles>({});
+      const clearPromise = clearIndexedDbFiles(idb);
+      const savedAt = Date.now();
+      registerPendingBackupTask(
+        (async () => {
+          const [loadedFiles] = await Promise.all([filesPromise, clearPromise]);
+          const snapshot = buildCanvasBackupSnapshot({
+            elements: validElements,
+            appState: prevAppState,
+            files: loadedFiles,
+            savedAt,
+          });
+          await saveCanvasBackup(snapshot, idb);
+        })(),
+      );
+    } else {
+      void clearIndexedDbFiles(idb);
+    }
     autoReset = true;
   }
 
@@ -544,6 +683,18 @@ export function flushPendingScenePersist(): void {
   const task = pendingPersistTask;
   pendingPersistTask = null;
   if (task) task();
+}
+
+export function persistSceneImmediately(
+  elements: readonly ExcalidrawElement[],
+  appState: Record<string, unknown>,
+  files: BinaryFiles,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
+  idb: IDBFactory | null = typeof indexedDB !== 'undefined' ? indexedDB : null,
+  onPersistError?: (reason: 'quota-exceeded') => void,
+): void {
+  cancelPendingScenePersist();
+  persistSceneSnapshot(elements, appState, files, storage, idb, onPersistError);
 }
 
 export function scheduleScenePersist(

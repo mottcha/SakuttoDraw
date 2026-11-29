@@ -3,6 +3,14 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { IDBFactory } from 'fake-indexeddb';
 import { runInstantResetWithApi } from '../annotator/apiActions';
 import {
+  awaitPendingBackupTasks,
+  BACKUP_STORE_NAME,
+  clearCanvasBackup,
+  loadCanvasBackup,
+  loadCanvasBackupMeta,
+  saveCanvasBackup,
+} from '../services/canvasBackupDb';
+import {
   clearIndexedDbFiles,
   FILES_DB_NAME,
   FILES_DB_VERSION,
@@ -13,6 +21,7 @@ import {
 import {
   applyExportPreset,
   bootstrapCleanCanvas,
+  buildCanvasBackupSnapshot,
   cancelPendingScenePersist,
   DEFAULT_PEN_COLOR,
   flushPendingScenePersist,
@@ -21,7 +30,9 @@ import {
   LS_ELEMENTS_KEY,
   LS_PREFS_KEY,
   LS_STATE_KEY,
+  markPersistedFileIds,
   normalizeFormat,
+  persistSceneImmediately,
   resetPersistedFilesCache,
   resolveExportPreset,
   resolveTheme,
@@ -279,5 +290,164 @@ describe('storageBridge, filesDb & debounced persistence race prevention', () =>
         writable: true,
       });
     }
+  });
+
+  it('defaults saveResetBackup to true, persists false, and backs up elements + referenced images on bootstrapCleanCanvas', async () => {
+    const fakeIdb = new IDBFactory();
+    const prefs = loadPrefs(localStorage);
+    expect(prefs.quickOpts.saveResetBackup).toBe(true);
+
+    const imgEl = { id: 'img-1', type: 'image', fileId: 'file-used', isDeleted: false };
+    const missingImgEl = { id: 'img-2', type: 'image', fileId: 'file-missing', isDeleted: false };
+    const rectEl = { id: 'rect-1', type: 'rectangle', isDeleted: false };
+    const deletedEl = { id: 'del-1', type: 'ellipse', isDeleted: true };
+
+    const usedFile = {
+      id: 'file-used',
+      dataURL: 'data:image/png;base64,used=',
+      mimeType: 'image/png',
+      created: 100,
+    } as never;
+    const orphanFile = {
+      id: 'file-orphan',
+      dataURL: 'data:image/png;base64,orphan=',
+      mimeType: 'image/png',
+      created: 100,
+    } as never;
+
+    await saveFilesToIndexedDb({ 'file-used': usedFile, 'file-orphan': orphanFile }, fakeIdb);
+    localStorage.setItem(LS_ELEMENTS_KEY, JSON.stringify([imgEl, missingImgEl, rectEl, deletedEl]));
+    localStorage.setItem(
+      LS_STATE_KEY,
+      JSON.stringify({ viewBackgroundColor: '#fffce8', gridModeEnabled: true, name: 'draft' }),
+    );
+
+    const boot = bootstrapCleanCanvas({ storage: localStorage, hash: '', idb: fakeIdb });
+    expect(boot.autoReset).toBe(true);
+    await awaitPendingBackupTasks();
+
+    // files-db was cleared after backup read, and backup contains only non-deleted elements & referenced existing files
+    expect(await loadFilesFromIndexedDb(fakeIdb)).toEqual({});
+    const meta = await loadCanvasBackupMeta(fakeIdb);
+    expect(meta).toMatchObject({ elementCount: 3 });
+    const latest = await loadCanvasBackup(fakeIdb);
+    expect(latest?.elements.map((e) => e.id)).toEqual(['img-1', 'img-2', 'rect-1']);
+    expect(Object.keys(latest?.files || {})).toEqual(['file-used']);
+    expect(latest?.appState).toMatchObject({
+      viewBackgroundColor: '#fffce8',
+      gridModeEnabled: true,
+      name: 'draft',
+    });
+
+    // Empty-canvas reload does NOT overwrite existing backup
+    localStorage.setItem(LS_ELEMENTS_KEY, '[]');
+    bootstrapCleanCanvas({ storage: localStorage, hash: '', idb: fakeIdb });
+    await awaitPendingBackupTasks();
+    expect((await loadCanvasBackupMeta(fakeIdb))?.elementCount).toBe(3);
+
+    // saveResetBackup: false skips backup and preserves previous state unless cleared
+    prefs.quickOpts.saveResetBackup = false;
+    savePrefs(prefs, localStorage);
+    expect(loadPrefs(localStorage).quickOpts.saveResetBackup).toBe(false);
+    localStorage.setItem(LS_ELEMENTS_KEY, JSON.stringify([{ id: 'r-new', type: 'rectangle', isDeleted: false }]));
+    bootstrapCleanCanvas({ storage: localStorage, hash: '', idb: fakeIdb });
+    await awaitPendingBackupTasks();
+    expect((await loadCanvasBackupMeta(fakeIdb))?.elementCount).toBe(3);
+  });
+
+  it('handles canvasBackupDb meta/latest atomicity, corrupt self-healing, abort close, and persistSceneImmediately', async () => {
+    const fakeIdb = new IDBFactory();
+    const snapshot = buildCanvasBackupSnapshot({
+      elements: [{ id: 'r1', type: 'rectangle', isDeleted: false } as never],
+      appState: { viewBackgroundColor: '#f5faff', scrollX: 12, scrollY: 24, zoom: { value: 1.5 } },
+      files: {},
+      savedAt: 1700000000000,
+    });
+    expect(await saveCanvasBackup(snapshot, fakeIdb)).toBe(true);
+    expect(await loadCanvasBackupMeta(fakeIdb)).toEqual({ savedAt: 1700000000000, elementCount: 1 });
+    expect((await loadCanvasBackup(fakeIdb))?.appState.viewport).toEqual({
+      scrollX: 12,
+      scrollY: 24,
+      zoomValue: 1.5,
+    });
+
+    // Corrupt 'latest' triggers self-heal clearing both keys
+    await new Promise<void>((resolve, reject) => {
+      const req = fakeIdb.open('sakutto-canvas-backup-db', 1);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction(BACKUP_STORE_NAME, 'readwrite');
+        tx.objectStore(BACKUP_STORE_NAME).put({ version: 999 }, 'latest');
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+    expect(await loadCanvasBackup(fakeIdb)).toBeNull();
+    expect(await loadCanvasBackupMeta(fakeIdb)).toBeNull();
+
+    // persistSceneImmediately cancels pending debounce and marks persisted file IDs
+    vi.useFakeTimers();
+    const imgEl = { id: 'img-now', type: 'image', fileId: 'file-now', isDeleted: false } as never;
+    const imgFile = {
+      id: 'file-now',
+      dataURL: 'data:image/png;base64,now=',
+      mimeType: 'image/png',
+      created: 1,
+    } as never;
+    scheduleScenePersist(
+      [{ id: 'stale', type: 'rectangle', isDeleted: false } as never],
+      { viewBackgroundColor: '#ffffff' },
+      {},
+      { delayMs: 250, storage: localStorage, idb: fakeIdb },
+    );
+    markPersistedFileIds(fakeIdb, ['file-now']);
+    persistSceneImmediately([imgEl], { viewBackgroundColor: '#f8f9fa' }, { 'file-now': imgFile }, localStorage, fakeIdb);
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    expect(JSON.parse(localStorage.getItem(LS_ELEMENTS_KEY) || '[]').map((e: { id: string }) => e.id)).toEqual([
+      'img-now',
+    ]);
+    // Because file-now was already marked persisted, persistSceneImmediately did not re-write it into fakeIdb
+    expect(await loadFilesFromIndexedDb(fakeIdb)).toEqual({});
+
+    // Abort handling closes DB cleanly on every exit path
+    const close = vi.fn();
+    const abortTx = {
+      oncomplete: null as (() => void) | null,
+      onerror: null as (() => void) | null,
+      onabort: null as (() => void) | null,
+      objectStore: () => ({
+        put: () => queueMicrotask(() => abortTx.onabort?.()),
+        get: () => {
+          queueMicrotask(() => abortTx.onabort?.());
+          return { onsuccess: null, onerror: null };
+        },
+        delete: () => queueMicrotask(() => abortTx.onabort?.()),
+      }),
+    };
+    const abortIdb = {
+      open: () => {
+        const req = {
+          result: {
+            objectStoreNames: { contains: (n: string) => n === BACKUP_STORE_NAME },
+            transaction: () => abortTx,
+            close,
+          },
+          onupgradeneeded: null,
+          onsuccess: null as (() => void) | null,
+          onerror: null,
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    } as unknown as IDBFactory;
+
+    expect(await saveCanvasBackup(snapshot, abortIdb)).toBe(false);
+    expect(await loadCanvasBackupMeta(abortIdb)).toBeNull();
+    expect(await clearCanvasBackup(abortIdb)).toBe(false);
+    expect(close).toHaveBeenCalledTimes(3);
   });
 });

@@ -1,5 +1,7 @@
 // Shared quick-annotator user actions (export, reset, pen color, canvas background).
+import type { CanvasBackupMetadata } from '../../types/annotator';
 import { getMessages } from '../../i18n/messages';
+import { awaitPendingBackupTasks, clearCanvasBackup } from '../../services/canvasBackupDb';
 import {
   DEFAULT_PEN_COLOR,
   patchSavedAppState,
@@ -11,6 +13,7 @@ import { normalizeHexColor, silently } from '../../utils/common';
 import {
   applyCanvasBackgroundWithApi,
   applyPenColorWithApi,
+  restoreCanvasBackupWithApi,
   runDirectDiskSaveWithApi,
   runInstantExportWithApi,
   runInstantResetWithApi,
@@ -19,6 +22,8 @@ import {
   closeFloatingPopovers,
   notifyRuntimeChange,
   runtime,
+  scheduleSync,
+  setResetBackupMeta,
   showToast,
 } from './runtime';
 
@@ -73,12 +78,45 @@ export async function runDirectDiskSave(triggerBtn?: HTMLButtonElement | null) {
 export async function runInstantReset(triggerBtn?: HTMLButtonElement | null) {
   return withBusyLock(
     triggerBtn,
-    () =>
-      runInstantResetWithApi(runtime.api, runtime.prefs, {
+    async () => {
+      const res = await runInstantResetWithApi(runtime.api, runtime.prefs, {
         showToast,
-      }),
+      });
+      if (res.ok) {
+        setResetBackupMeta(res.backupMeta ?? null);
+      }
+      return res;
+    },
     { ok: false, reason: 'busy' } as const,
   );
+}
+
+export async function runRestorePreviousCanvas(triggerBtn?: HTMLButtonElement | null) {
+  return withBusyLock<{
+    ok: boolean;
+    reason?: 'api-not-ready' | 'no-backup' | 'busy';
+    swapped: boolean;
+    backupMetaAfter: CanvasBackupMetadata | null;
+  }>(
+    triggerBtn,
+    async () => {
+      const res = await restoreCanvasBackupWithApi(runtime.api, runtime.prefs, {
+        showToast,
+      });
+      setResetBackupMeta(res.backupMetaAfter);
+      scheduleSync();
+      return res;
+    },
+    { ok: false, reason: 'busy', swapped: false, backupMetaAfter: runtime.resetBackupMeta },
+  );
+}
+
+export async function clearResetBackupAfterOptOut(): Promise<void> {
+  setResetBackupMeta(null);
+  await awaitPendingBackupTasks();
+  if (!runtime.prefs.quickOpts.saveResetBackup) {
+    await clearCanvasBackup();
+  }
 }
 
 export function getCurrentCanvasBg(

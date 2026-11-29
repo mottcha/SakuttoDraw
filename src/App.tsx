@@ -7,6 +7,7 @@ import './styles/sakutto.css';
 import type {
   AppLang,
   BoxSelectionPref,
+  CanvasBackupMetadata,
   InputDevicePref,
   QuickSaveModePref,
   StylesPanelPref,
@@ -18,9 +19,11 @@ import { restoreTempFillIfToolChanged } from './annotator/quickAnnotator/fillSwa
 import { bootQuickAnnotator } from './annotator/quickAnnotator/index';
 import {
   attachExcalidrawAPI,
+  refreshResetBackupAvailability,
   runtime,
   scheduleSync,
   setLangChangeListener,
+  setResetBackupMetaListener,
 } from './annotator/quickAnnotator/runtime';
 import {
   clearRedactStyleIsolationState,
@@ -103,6 +106,7 @@ export function App() {
 
   const [lang, setLang] = useState<AppLang>(initialBootstrap.lang);
   const [themeMode, setThemeMode] = useState<ThemeMode>(initialBootstrap.themeMode);
+  const [resetBackupMeta, setResetBackupMeta] = useState<CanvasBackupMetadata | null>(null);
   const [prefState, setPrefState] = useState<PreferencesLiveState>(() => ({
     boxSelectionMode: initialBootstrap.boxSelectionMode,
     inputDevice: initialBootstrap.inputDevice,
@@ -158,6 +162,29 @@ export function App() {
       setLangChangeListener(null);
       cleanup();
       cancelPendingScenePersist();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setResetBackupMetaListener((meta) => {
+      if (active) setResetBackupMeta(meta);
+    });
+    const refreshBackup = () => {
+      void refreshResetBackupAvailability();
+    };
+    refreshBackup();
+    const onFocus = () => refreshBackup();
+    const onVisibilityChange = () => {
+      if (!document.hidden) refreshBackup();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      setResetBackupMetaListener(null);
     };
   }, []);
 
@@ -346,6 +373,7 @@ export function App() {
           lang={lang}
           themeMode={themeMode}
           prefState={prefState}
+          resetBackupMeta={resetBackupMeta}
           onStylesPanelModeChange={handleStylesPanelModeChange}
           onQuickSaveModeChange={handleQuickSaveModeChange}
         />

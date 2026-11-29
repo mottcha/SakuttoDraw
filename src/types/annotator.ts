@@ -1,3 +1,6 @@
+import type { BinaryFiles } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+
 export type AppLang = 'en' | 'ja-JP' | 'ko-KR' | 'zh-CN' | 'zh-TW';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -25,10 +28,40 @@ export interface RedactOpts {
 
 export interface QuickOpts {
   autoResetOnOpen: boolean;
+  saveResetBackup: boolean;
   defaultPenColor: string;
   textAutoResize: boolean;
   fastLoadSave: boolean;
   modernContextMenu: boolean;
+}
+
+export interface CanvasBackupMetadata {
+  savedAt: number;
+  elementCount: number;
+}
+
+export interface CanvasBackupViewport {
+  scrollX: number;
+  scrollY: number;
+  zoomValue: number;
+}
+
+export interface CanvasBackupAppState {
+  viewBackgroundColor: string;
+  gridSize: number | null;
+  gridStep: number;
+  gridModeEnabled: boolean;
+  name: string | null;
+  viewport?: CanvasBackupViewport;
+}
+
+export interface CanvasBackupSnapshot {
+  version: 1;
+  savedAt: number;
+  elementCount: number;
+  elements: ExcalidrawElement[];
+  appState: CanvasBackupAppState;
+  files: BinaryFiles;
 }
 
 export interface Prefs {

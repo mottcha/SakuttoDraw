@@ -33,16 +33,17 @@ describe('CustomSettings, Stroke-Fill Swap, and Blackout/Redact Tool', () => {
     void syncUI;
   });
 
-  it('renders CustomSettingsVisualPanel with 4 icon-badged behavior toggles, pen swatches, and bg swatches', async () => {
+  it('renders CustomSettingsVisualPanel with 5 icon-badged behavior toggles, pen swatches, and bg swatches', async () => {
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
-    await act(async () => {
-      root.render(createElement(CustomSettingsVisualPanel, { lang: 'ja-JP' }));
-    });
+    try {
+      await act(async () => {
+        root.render(createElement(CustomSettingsVisualPanel, { lang: 'ja-JP' }));
+      });
 
-    expect(host.querySelectorAll('[data-exq-quick-opt]').length).toBe(4);
-    expect(host.querySelectorAll('.exq-custom-toggle-icon svg').length).toBe(4);
+      expect(host.querySelectorAll('[data-exq-quick-opt]').length).toBe(5);
+      expect(host.querySelectorAll('.exq-custom-toggle-icon svg').length).toBe(5);
     expect(host.querySelectorAll('[data-exq-pen-color]').length).toBe(6);
     expect(host.querySelectorAll('[data-exq-bg-color]').length).toBe(5);
     expect(host.querySelectorAll('[data-exq-pen-color].color-picker__button .color-picker__button-outline').length).toBe(6);
@@ -62,9 +63,11 @@ describe('CustomSettings, Stroke-Fill Swap, and Blackout/Redact Tool', () => {
     });
     expect(runtime.prefs.quickOpts.fastLoadSave).toBe(false);
     expect(fastSaveBtn?.getAttribute('aria-checked')).toBe('false');
-    await act(async () => {
-      root.unmount();
-    });
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+    }
   });
 
   it('scopes fill swap to shapes, preserves pen/text global colors, and auto-restores on tool switch', () => {

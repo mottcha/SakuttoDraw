@@ -239,6 +239,43 @@
   width: 100%;
 }
 
+/* Restore previous canvas two-line MainMenu item */
+.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] {
+  height: auto;
+  min-height: 2.25rem;
+  padding: 6px 0.5rem;
+  align-items: flex-start;
+}
+.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] .dropdown-menu-item__icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] .dropdown-menu-item__text {
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.25;
+}
+.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] .dropdown-menu-item__text > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+}
+.exq-main-restore-label,
+.exq-main-restore-meta {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exq-main-restore-meta {
+  font-size: 11px;
+  color: var(--exq-text-secondary);
+}
+
 /* Preferences, Custom Settings & Font Settings submenu layout */
 .excalidraw .excalidraw-main-menu-preferences-submenu,
 .excalidraw .exq-custom-settings-submenu,

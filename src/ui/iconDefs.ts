@@ -388,6 +388,19 @@ export const ICON_DEFS = {
       ['path', { d: 'M3 3v5h5' }],
     ],
   },
+  saveResetBackup: {
+    shapes: [
+      ['circle', { cx: 12, cy: 12, r: 9 }],
+      ['polyline', { points: '12 7 12 12 15.5 14' }],
+    ],
+  },
+  restoreCanvas: {
+    shapes: [
+      ['path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8' }],
+      ['path', { d: 'M3 3v5h5' }],
+      ['polyline', { points: '12 8 12 12 14.5 13.5' }],
+    ],
+  },
   textAutoResize: {
     shapes: [
       ['path', { d: 'M4 17L8.5 6L13 17' }],
