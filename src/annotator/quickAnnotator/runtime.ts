@@ -1,8 +1,9 @@
 // Shared runtime state (Excalidraw API / prefs), language switching, toast, and native tool helpers.
 import { FONT_FAMILY } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
-import type { AppLang, Prefs } from '../../types/annotator';
+import type { AppLang, CanvasBackupMetadata, Prefs } from '../../types/annotator';
 import { EXCALIDRAW_SELECTORS, TESTID_TO_TOOL_TYPE } from '../../excalidraw/domContract';
+import { awaitPendingBackupTasks, loadCanvasBackupMeta } from '../../services/canvasBackupDb';
 import { createDefaultPrefs, resolvePreferJpFont, savePrefs } from '../../services/storageBridge';
 import { silently } from '../../utils/common';
 import { applySakuttoFontOverrides, refreshSceneTextFonts } from '../jpGlyphOverride';
@@ -20,6 +21,8 @@ export const runtime: {
   expAdvAccOpen: boolean;
   lastCanvasBg: string | null;
   onLangChange: ((lang: AppLang) => void) | null;
+  resetBackupMeta: CanvasBackupMetadata | null;
+  onResetBackupMetaChange: ((meta: CanvasBackupMetadata | null) => void) | null;
 } = {
   api: null,
   prefs: createDefaultPrefs(),
@@ -31,6 +34,8 @@ export const runtime: {
   expAdvAccOpen: false,
   lastCanvasBg: null,
   onLangChange: null,
+  resetBackupMeta: null,
+  onResetBackupMetaChange: null,
 };
 
 let syncScheduled = false;
@@ -103,6 +108,27 @@ export function attachExcalidrawAPI(api: ExcalidrawImperativeAPI | null): void {
 
 export function setLangChangeListener(cb: ((lang: AppLang) => void) | null): void {
   runtime.onLangChange = cb;
+}
+
+export function setResetBackupMetaListener(
+  cb: ((meta: CanvasBackupMetadata | null) => void) | null,
+): void {
+  runtime.onResetBackupMetaChange = cb;
+}
+
+export function setResetBackupMeta(meta: CanvasBackupMetadata | null): void {
+  runtime.resetBackupMeta = meta;
+  runtime.onResetBackupMetaChange?.(meta);
+  notifyRuntimeChange();
+}
+
+export async function refreshResetBackupAvailability(
+  idb?: IDBFactory | null,
+): Promise<CanvasBackupMetadata | null> {
+  await awaitPendingBackupTasks();
+  const meta = await loadCanvasBackupMeta(idb);
+  setResetBackupMeta(meta);
+  return meta;
 }
 
 export function applyLanguage(nextLang: AppLang): void {

@@ -1,8 +1,17 @@
 import { MainMenu } from '@excalidraw/excalidraw';
-import type { AppLang, QuickSaveModePref, StylesPanelPref, ThemeMode } from '../types/annotator';
-import { runDirectDiskSave } from '../annotator/quickAnnotator/actions';
+import type {
+  AppLang,
+  CanvasBackupMetadata,
+  QuickSaveModePref,
+  StylesPanelPref,
+  ThemeMode,
+} from '../types/annotator';
+import {
+  runDirectDiskSave,
+  runRestorePreviousCanvas,
+} from '../annotator/quickAnnotator/actions';
 import { applyLanguage } from '../annotator/quickAnnotator/runtime';
-import { getMessages, SUPPORTED_LANGS } from '../i18n/messages';
+import { formatBackupTimestamp, getMessages, SUPPORTED_LANGS } from '../i18n/messages';
 import { CustomSettingsVisualPanel } from './CustomSettingsPanel';
 import { FontSettingsPanel } from './FontSettingsPanel';
 import { Icon } from './Icon';
@@ -15,6 +24,7 @@ export interface SakuttoMainMenuProps {
   lang: AppLang;
   themeMode: ThemeMode;
   prefState: PreferencesLiveState;
+  resetBackupMeta: CanvasBackupMetadata | null;
   onStylesPanelModeChange: (mode: StylesPanelPref) => void;
   onQuickSaveModeChange: (mode: QuickSaveModePref) => void;
 }
@@ -23,14 +33,34 @@ export function SakuttoMainMenu({
   lang,
   themeMode,
   prefState,
+  resetBackupMeta,
   onStylesPanelModeChange,
   onQuickSaveModeChange,
 }: SakuttoMainMenuProps) {
   const t = getMessages(lang);
+  const restoreMetaText = resetBackupMeta
+    ? t.formatBackupMetaLabel(
+        formatBackupTimestamp(resetBackupMeta.savedAt, lang),
+        resetBackupMeta.elementCount,
+      )
+    : '';
 
   return (
     <MainMenu>
       <MainMenu.DefaultItems.LoadScene />
+      {resetBackupMeta && (
+        <MainMenu.Item
+          icon={<Icon name="restoreCanvas" size={16} strokeWidth={1.5} />}
+          data-exq-main-action="restore-previous-canvas"
+          title={`${t.restorePreviousCanvas} (${restoreMetaText})`}
+          onSelect={() => {
+            void runRestorePreviousCanvas();
+          }}
+        >
+          <span className="exq-main-restore-label">{t.restorePreviousCanvas}</span>
+          <span className="exq-main-restore-meta">{restoreMetaText}</span>
+        </MainMenu.Item>
+      )}
       <MainMenu.DefaultItems.SaveToActiveFile />
       <MainMenu.Item
         icon={<Icon name="download" size={16} strokeWidth={1.5} />}

@@ -50,6 +50,7 @@ export const DRAW_ASSIST_DEFS = [
 
 export const QUICK_OPT_DEFS = [
   { key: 'autoResetOnOpen', msgKey: 'optAutoResetOnOpen' },
+  { key: 'saveResetBackup', msgKey: 'optSaveResetBackup' },
   { key: 'textAutoResize', msgKey: 'optTextAutoResize' },
   { key: 'fastLoadSave', msgKey: 'optFastLoadSave' },
   { key: 'modernContextMenu', msgKey: 'optModernContextMenu' },

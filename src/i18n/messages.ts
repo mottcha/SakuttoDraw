@@ -29,6 +29,8 @@ export interface MessageCatalog {
   saveAsImage: string;
   saveProjectAs: string;
   saveImageAs: string;
+  restorePreviousCanvas: string;
+  formatBackupMetaLabel: (timeStr: string, count?: number) => string;
   exportSettings: string;
   exportOnlySelected: string;
   exportBackground: string;
@@ -52,6 +54,7 @@ export interface MessageCatalog {
   customSettings: string;
   customBehaviorTitle: string;
   optAutoResetOnOpen: string;
+  optSaveResetBackup: string;
   optTextAutoResize: string;
   optFastLoadSave: string;
   optModernContextMenu: string;
@@ -123,6 +126,11 @@ export interface MessageCatalog {
   toastSavedAll: string;
   toastExportFailed: string;
   toastResetDone: string;
+  toastResetDoneWithBackup: string;
+  toastResetBackupFailed: string;
+  toastCanvasRestored: string;
+  toastCanvasRestoredWithSwap: string;
+  toastNoPreviousCanvas: string;
   toastPenColorChanged: string;
   toastBgChanged: string;
   toastSceneSaved: string;
@@ -156,6 +164,9 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveAsImage: 'Save as image',
     saveProjectAs: 'Save editable data...',
     saveImageAs: 'Save image as...',
+    restorePreviousCanvas: 'Restore previous canvas',
+    formatBackupMetaLabel: (timeStr, count = 0) =>
+      `${timeStr} · ${count} ${count === 1 ? 'item' : 'items'}`,
     exportSettings: 'Export settings',
     exportOnlySelected: 'Only selected',
     exportBackground: 'Transparent background',
@@ -179,6 +190,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     customSettings: 'Custom settings',
     customBehaviorTitle: 'Behavior',
     optAutoResetOnOpen: 'Reset canvas on open',
+    optSaveResetBackup: 'Save previous canvas before reset',
     optTextAutoResize: 'No fixed width on new text',
     optFastLoadSave: 'Skip prompt when opening files',
     optModernContextMenu: 'Modern context menu',
@@ -257,6 +269,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastSavedAll: 'Saved entire canvas',
     toastExportFailed: 'Failed to export image',
     toastResetDone: 'Canvas cleared',
+    toastResetDoneWithBackup: 'Canvas cleared (can restore from menu)',
+    toastResetBackupFailed: 'Could not save previous canvas backup',
+    toastCanvasRestored: 'Previous canvas restored',
+    toastCanvasRestoredWithSwap: 'Previous canvas restored (current canvas saved)',
+    toastNoPreviousCanvas: 'No previous canvas to restore',
     toastPenColorChanged: 'Pen color updated',
     toastBgChanged: 'Canvas background updated',
     toastSceneSaved: 'Scene saved',
@@ -288,6 +305,8 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveAsImage: '画像として保存',
     saveProjectAs: '編集データを保存...',
     saveImageAs: '名前を付けて画像を保存...',
+    restorePreviousCanvas: '以前のキャンバスに戻す',
+    formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count}要素`,
     exportSettings: 'エクスポート設定',
     exportOnlySelected: '選択した図形のみ',
     exportBackground: '背景の透明化',
@@ -311,6 +330,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     customSettings: 'カスタム設定',
     customBehaviorTitle: '動作設定',
     optAutoResetOnOpen: '起動時にキャンバスをリセット',
+    optSaveResetBackup: 'リセット前に直前の状態を記録',
     optTextAutoResize: 'テキスト挿入時に固定幅にしない',
     optFastLoadSave: 'ファイルを開く時の確認をスキップ',
     optModernContextMenu: 'コンテキストメニューのモダン化',
@@ -389,6 +409,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastSavedAll: 'キャンバス全体を保存しました',
     toastExportFailed: '保存に失敗しました',
     toastResetDone: 'キャンバスをクリアしました',
+    toastResetDoneWithBackup: 'キャンバスをクリアしました（左上メニューから復元可能）',
+    toastResetBackupFailed: '直前のキャンバスの記録に失敗しました',
+    toastCanvasRestored: '以前のキャンバスを復元しました',
+    toastCanvasRestoredWithSwap: '以前のキャンバスを復元しました（元の内容を記録）',
+    toastNoPreviousCanvas: '復元できる以前のキャンバスがありません',
     toastPenColorChanged: 'ペンの色を変更しました',
     toastBgChanged: 'キャンバスの背景を変更しました',
     toastSceneSaved: 'シーンを保存しました',
@@ -420,6 +445,8 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveAsImage: '保存为图片',
     saveProjectAs: '保存可编辑数据...',
     saveImageAs: '将图片另存为...',
+    restorePreviousCanvas: '恢复之前的画布',
+    formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count} 个元素`,
     exportSettings: '导出设置',
     exportOnlySelected: '仅导出选中项',
     exportBackground: '透明背景',
@@ -443,6 +470,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     customSettings: '自定义设置',
     customBehaviorTitle: '行为设置',
     optAutoResetOnOpen: '打开时重置画布',
+    optSaveResetBackup: '重置前记录上一个画布',
     optTextAutoResize: '插入文本时不固定宽度',
     optFastLoadSave: '跳过打开文件时的确认',
     optModernContextMenu: '现代右键菜单',
@@ -521,6 +549,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastSavedAll: '已保存整个画布',
     toastExportFailed: '保存图片失败',
     toastResetDone: '已清空画布',
+    toastResetDoneWithBackup: '已清空画布（可从左上角菜单恢复）',
+    toastResetBackupFailed: '无法保存上一个画布的备份',
+    toastCanvasRestored: '已恢复之前的画布',
+    toastCanvasRestoredWithSwap: '已恢复之前的画布（原内容已备份）',
+    toastNoPreviousCanvas: '没有可恢复的画布记录',
     toastPenColorChanged: '已更改画笔颜色',
     toastBgChanged: '已更改画布背景',
     toastSceneSaved: '已保存场景文件',
@@ -552,6 +585,8 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveAsImage: '儲存為圖片',
     saveProjectAs: '儲存可編輯資料...',
     saveImageAs: '另存圖片...',
+    restorePreviousCanvas: '還原先前的畫布',
+    formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count} 個元素`,
     exportSettings: '匯出設定',
     exportOnlySelected: '僅匯出選取項目',
     exportBackground: '透明背景',
@@ -575,6 +610,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     customSettings: '自訂設定',
     customBehaviorTitle: '行為設定',
     optAutoResetOnOpen: '開啟時重設畫布',
+    optSaveResetBackup: '重設前記錄上一個畫布',
     optTextAutoResize: '插入文字時不固定寬度',
     optFastLoadSave: '略過開啟檔案時的確認',
     optModernContextMenu: '現代化右鍵選單',
@@ -653,6 +689,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastSavedAll: '已儲存整個畫布',
     toastExportFailed: '儲存圖片失敗',
     toastResetDone: '已清除畫布',
+    toastResetDoneWithBackup: '已清除畫布（可從左上角選單還原）',
+    toastResetBackupFailed: '無法儲存上一個畫布的備份',
+    toastCanvasRestored: '已還原先前的畫布',
+    toastCanvasRestoredWithSwap: '已還原先前的畫布（原內容已備份）',
+    toastNoPreviousCanvas: '沒有可還原的畫布記錄',
     toastPenColorChanged: '已變更畫筆顏色',
     toastBgChanged: '已變更畫布背景',
     toastSceneSaved: '已儲存場景檔案',
@@ -684,6 +725,8 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveAsImage: '이미지로 저장',
     saveProjectAs: '편집 데이터 저장...',
     saveImageAs: '다른 이름으로 이미지 저장...',
+    restorePreviousCanvas: '이전 캔버스로 복원',
+    formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count}개 요소`,
     exportSettings: '내보내기 설정',
     exportOnlySelected: '선택한 도형만',
     exportBackground: '배경 투명화',
@@ -707,6 +750,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     customSettings: '사용자 설정',
     customBehaviorTitle: '동작 설정',
     optAutoResetOnOpen: '시작 시 캔버스 초기화',
+    optSaveResetBackup: '초기화 전 이전 상태 기록',
     optTextAutoResize: '텍스트 삽입 시 너비 고정 안 함',
     optFastLoadSave: '파일 열기 확인 건너뛰기',
     optModernContextMenu: '모던 컨텍스트 메뉴',
@@ -785,6 +829,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastSavedAll: '전체 캔버스를 저장했습니다',
     toastExportFailed: '이미지 저장에 실패했습니다',
     toastResetDone: '캔버스를 지웠습니다',
+    toastResetDoneWithBackup: '캔버스를 지웠습니다 (왼쪽 위 메뉴에서 복원 가능)',
+    toastResetBackupFailed: '이전 캔버스 백업을 저장하지 못했습니다',
+    toastCanvasRestored: '이전 캔버스를 복원했습니다',
+    toastCanvasRestoredWithSwap: '이전 캔버스를 복원했습니다 (기존 내용 기록됨)',
+    toastNoPreviousCanvas: '복원할 이전 캔버스가 없습니다',
     toastPenColorChanged: '펜 색상을 변경했습니다',
     toastBgChanged: '캔버스 배경을 변경했습니다',
     toastSceneSaved: '장면 파일을 저장했습니다',
@@ -822,6 +871,26 @@ export function detectBrowserLang(
     if (matched) return matched;
   }
   return 'en';
+}
+
+export function formatBackupTimestamp(
+  savedAt: number,
+  _lang?: AppLang,
+  now: number = Date.now(),
+): string {
+  const d = new Date(savedAt);
+  const n = new Date(now);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const hhmm = `${hh}:${mm}`;
+  const sameYear = d.getFullYear() === n.getFullYear();
+  const sameMonth = d.getMonth() === n.getMonth();
+  const sameDay = d.getDate() === n.getDate();
+  if (sameYear && sameMonth && sameDay) {
+    return hhmm;
+  }
+  const md = `${d.getMonth() + 1}/${d.getDate()} ${hhmm}`;
+  return sameYear ? md : `${d.getFullYear()}/${md}`;
 }
 
 export function getMessages(lang: AppLang): MessageCatalog {

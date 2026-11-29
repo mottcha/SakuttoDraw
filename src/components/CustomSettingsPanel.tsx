@@ -2,6 +2,7 @@ import type { AppLang } from '../types/annotator';
 import {
   applyCanvasBackground,
   applyPenColor,
+  clearResetBackupAfterOptOut,
   getCurrentCanvasBg,
   getCurrentPenColor,
 } from '../annotator/quickAnnotator/actions';
@@ -55,6 +56,9 @@ export function CustomSettingsVisualPanel({ lang }: { lang: AppLang }) {
                   runtime.prefs.quickOpts[def.key] = nextVal;
                   savePrefs(runtime.prefs);
                   notifyRuntimeChange();
+                  if (def.key === 'saveResetBackup' && !nextVal) {
+                    void clearResetBackupAfterOptOut();
+                  }
                   showToast(`${label}: ${nextVal ? t.stateOn : t.stateOff}`);
                 }}
               >

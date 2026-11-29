@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CaptureUpdateAction } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import * as excalidraw from '@excalidraw/excalidraw';
+import { IDBFactory } from 'fake-indexeddb';
 import {
   applyCanvasBackgroundWithApi,
   formatLocalTimestamp,
   isUntitledExcalidrawName,
   resolveExportFilename,
   resolveProjectFilename,
+  restoreCanvasBackupWithApi,
   runDirectDiskSaveWithApi,
   runDirectFileLoadWithApi,
   runInstantExportWithApi,
@@ -14,7 +17,20 @@ import {
   sanitizeFileBaseName,
 } from '../annotator/apiActions';
 import { filterTargetElementsForExport } from '../annotator/elementOps';
-import { DEFAULT_PEN_COLOR, loadPrefs, prefsToAppStatePatch } from '../services/storageBridge';
+import { getMessages } from '../i18n/messages';
+import {
+  loadCanvasBackup,
+  loadCanvasBackupMeta,
+  saveCanvasBackup,
+} from '../services/canvasBackupDb';
+import { loadFilesFromIndexedDb } from '../services/filesDb';
+import {
+  buildCanvasBackupSnapshot,
+  DEFAULT_PEN_COLOR,
+  loadPrefs,
+  LS_ELEMENTS_KEY,
+  prefsToAppStatePatch,
+} from '../services/storageBridge';
 
 describe('export filtering & apiActions', () => {
   it('filters selected shapes together with their bound text or frame descendants and falls back cleanly', () => {
@@ -507,5 +523,261 @@ describe('export filtering & apiActions', () => {
       URL.createObjectURL = origCreateObjectURL;
       URL.revokeObjectURL = origRevokeObjectURL;
     }
+  });
+
+  it('saves backup on non-empty manual reset, preserves on empty reset, and notifies on IDB failure', async () => {
+    localStorage.clear();
+    const fakeIdb = new IDBFactory();
+    const prefs = loadPrefs(localStorage);
+    prefs.lang = 'ja-JP';
+    const t = getMessages('ja-JP');
+    const toastFn = vi.fn();
+
+    let elements: Array<Record<string, unknown>> = [
+      { id: 'r1', type: 'rectangle', isDeleted: false },
+      { id: 'd1', type: 'ellipse', isDeleted: true },
+    ];
+    const mockApi = {
+      getSceneElements: () => elements,
+      getAppState: () => ({
+        viewBackgroundColor: '#fffce8',
+        gridModeEnabled: true,
+        name: 'prev-work',
+        scrollX: 40,
+        scrollY: 80,
+        zoom: { value: 1.2 },
+      }),
+      getFiles: () => ({}),
+      resetScene: vi.fn(() => {
+        elements = [];
+      }),
+      updateScene: vi.fn(),
+      history: { clear: vi.fn() },
+    } as unknown as ExcalidrawImperativeAPI;
+
+    // Non-empty reset saves backup + shows toastResetDoneWithBackup
+    const res1 = await runInstantResetWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: fakeIdb,
+      showToast: toastFn,
+    });
+    expect(res1.ok).toBe(true);
+    expect(res1.backupMeta?.elementCount).toBe(1);
+    expect(toastFn).toHaveBeenCalledWith(t.toastResetDoneWithBackup);
+    expect((await loadCanvasBackupMeta(fakeIdb))?.elementCount).toBe(1);
+
+    // Empty reset does NOT overwrite existing backup and shows toastResetDone
+    toastFn.mockClear();
+    elements = [];
+    const res2 = await runInstantResetWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: fakeIdb,
+      showToast: toastFn,
+    });
+    expect(res2.ok).toBe(true);
+    expect(res2.backupMeta?.elementCount).toBe(1);
+    expect(toastFn).toHaveBeenCalledWith(t.toastResetDone);
+
+    // IDB failure during non-empty reset notifies toastResetBackupFailed
+    toastFn.mockClear();
+    elements = [{ id: 'r2', type: 'rectangle', isDeleted: false }];
+    const brokenIdb = {
+      open: () => {
+        throw new Error('IDB blocked');
+      },
+    } as unknown as IDBFactory;
+    const res3 = await runInstantResetWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: brokenIdb,
+      showToast: toastFn,
+    });
+    expect(res3.ok).toBe(true);
+    expect(res3.backupMeta).toBeNull();
+    expect(toastFn).toHaveBeenCalledWith(t.toastResetBackupFailed);
+  });
+
+  it('restores canvas backup (empty vs swap, NEVER capture, addFiles after updateScene, setViewport fallback, swap error)', async () => {
+    localStorage.clear();
+    const fakeIdb = new IDBFactory();
+    const prefs = loadPrefs(localStorage);
+    prefs.lang = 'ja-JP';
+    const t = getMessages('ja-JP');
+    const toastFn = vi.fn();
+
+    // 1. No backup -> safe exit
+    const callLog: string[] = [];
+    let currentElements: Array<Record<string, unknown>> = [];
+    let currentAppState: Record<string, unknown> = {
+      viewBackgroundColor: '#ffffff',
+      gridModeEnabled: true,
+      name: 'current-title',
+      selectedElementIds: { x: true },
+    };
+    const updateScene = vi.fn((arg: { elements?: unknown[]; appState?: Record<string, unknown>; captureUpdate?: unknown }) => {
+      callLog.push('updateScene');
+      if (arg.elements) currentElements = arg.elements as Array<Record<string, unknown>>;
+      if (arg.appState) currentAppState = arg.appState;
+    });
+    const addFiles = vi.fn(() => {
+      callLog.push('addFiles');
+    });
+    const clearHistory = vi.fn(() => {
+      callLog.push('history.clear');
+    });
+    const setViewport = vi.fn(() => {
+      callLog.push('setViewport');
+    });
+    const mockApi = {
+      getSceneElements: () => currentElements,
+      getAppState: () => currentAppState,
+      getFiles: () => ({}),
+      updateScene,
+      addFiles,
+      setViewport,
+      history: { clear: clearHistory },
+    } as unknown as ExcalidrawImperativeAPI;
+
+    const noRes = await restoreCanvasBackupWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: fakeIdb,
+      showToast: toastFn,
+    });
+    expect(noRes).toEqual({ ok: false, reason: 'no-backup', swapped: false, backupMetaAfter: null });
+    expect(toastFn).toHaveBeenCalledWith(t.toastNoPreviousCanvas);
+
+    // 2. Restore onto empty canvas (no viewport saved -> triggers setViewport with { ui: true })
+    const imgFile = {
+      id: 'f-restore',
+      dataURL: 'data:image/png;base64,restored=',
+      mimeType: 'image/png',
+      created: 123,
+    } as never;
+    const backup1 = buildCanvasBackupSnapshot({
+      elements: [{ id: 'img-r', type: 'image', fileId: 'f-restore', isDeleted: false } as never],
+      appState: { viewBackgroundColor: '#f5faff', gridModeEnabled: false, name: null },
+      files: { 'f-restore': imgFile },
+      savedAt: 1700000001000,
+    });
+    await saveCanvasBackup(backup1, fakeIdb);
+
+    toastFn.mockClear();
+    callLog.length = 0;
+    const restoreEmpty = await restoreCanvasBackupWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: fakeIdb,
+      showToast: toastFn,
+    });
+    expect(restoreEmpty).toEqual({ ok: true, swapped: false, backupMetaAfter: null });
+    expect(toastFn).toHaveBeenCalledWith(t.toastCanvasRestored);
+    expect(callLog).toEqual(['updateScene', 'addFiles', 'history.clear', 'setViewport']);
+    expect(updateScene).toHaveBeenCalledWith(
+      expect.objectContaining({
+        captureUpdate: CaptureUpdateAction.NEVER,
+        appState: expect.objectContaining({
+          viewBackgroundColor: '#f5faff',
+          gridModeEnabled: false,
+          name: null,
+          selectedElementIds: {},
+        }),
+      }),
+    );
+    expect(setViewport).toHaveBeenCalledWith({
+      target: backup1.elements,
+      fit: 'scale-down',
+      animation: false,
+      offsets: { ui: true },
+    });
+    expect(JSON.parse(localStorage.getItem(LS_ELEMENTS_KEY) || '[]')).toHaveLength(1);
+    expect(Object.keys(await loadFilesFromIndexedDb(fakeIdb))).toEqual(['f-restore']);
+    expect(await loadCanvasBackupMeta(fakeIdb)).toBeNull();
+
+    // 3. Restore onto non-empty canvas -> swaps current canvas into backup DB
+    const backup2 = buildCanvasBackupSnapshot({
+      elements: [
+        { id: 'r-old-1', type: 'rectangle', isDeleted: false } as never,
+        { id: 'r-old-2', type: 'ellipse', isDeleted: false } as never,
+      ],
+      appState: {
+        viewBackgroundColor: '#ffffff',
+        scrollX: 15,
+        scrollY: 30,
+        zoom: { value: 1.25 },
+      },
+      files: {},
+      savedAt: 1700000002000,
+    });
+    await saveCanvasBackup(backup2, fakeIdb);
+
+    toastFn.mockClear();
+    setViewport.mockClear();
+    const restoreSwap = await restoreCanvasBackupWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: fakeIdb,
+      showToast: toastFn,
+    });
+    expect(restoreSwap.ok).toBe(true);
+    expect(restoreSwap.swapped).toBe(true);
+    expect(restoreSwap.backupMetaAfter?.elementCount).toBe(1);
+    expect(toastFn).toHaveBeenCalledWith(t.toastCanvasRestoredWithSwap);
+    expect(setViewport).not.toHaveBeenCalled();
+    expect(currentElements.map((e) => e.id)).toEqual(['r-old-1', 'r-old-2']);
+    expect((await loadCanvasBackup(fakeIdb))?.elements.map((e) => e.id)).toEqual(['img-r']);
+
+    // 4. Swap save failure preserves restored current canvas and reports toastResetBackupFailed
+    const failingSwapIdb = {
+      open: (name: string, version?: number) => {
+        if (name !== 'sakutto-canvas-backup-db') {
+          return fakeIdb.open(name, version);
+        }
+        const origReq = fakeIdb.open(name, version);
+        return {
+          get result() {
+            const db = origReq.result;
+            return {
+              objectStoreNames: db.objectStoreNames,
+              close: () => db.close(),
+              transaction: (storeName: string, mode: IDBTransactionMode) => {
+                if (mode === 'readwrite') {
+                  const failTx = {
+                    oncomplete: null as (() => void) | null,
+                    onabort: null as (() => void) | null,
+                    onerror: null as (() => void) | null,
+                    objectStore: () => ({
+                      put: () => queueMicrotask(() => failTx.onabort?.()),
+                    }),
+                  };
+                  return failTx;
+                }
+                return db.transaction(storeName, mode);
+              },
+            };
+          },
+          set onupgradeneeded(fn: ((ev: IDBVersionChangeEvent) => void) | null) {
+            origReq.onupgradeneeded = fn;
+          },
+          set onsuccess(fn: ((ev: Event) => void) | null) {
+            origReq.onsuccess = fn;
+          },
+          set onerror(fn: ((ev: Event) => void) | null) {
+            origReq.onerror = fn;
+          },
+          set onblocked(fn: ((ev: Event) => void) | null) {
+            origReq.onblocked = fn;
+          },
+        };
+      },
+    } as unknown as IDBFactory;
+
+    toastFn.mockClear();
+    const swapFailRes = await restoreCanvasBackupWithApi(mockApi, prefs, {
+      storage: localStorage,
+      idb: failingSwapIdb,
+      showToast: toastFn,
+    });
+    expect(swapFailRes.ok).toBe(true);
+    expect(swapFailRes.swapped).toBe(false);
+    expect(swapFailRes.backupMetaAfter?.elementCount).toBe(1);
+    expect(currentElements.map((e) => e.id)).toEqual(['img-r']);
+    expect(toastFn).toHaveBeenCalledWith(t.toastResetBackupFailed);
   });
 });

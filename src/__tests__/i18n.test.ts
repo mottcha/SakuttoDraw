@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   detectBrowserLang,
+  formatBackupTimestamp,
   getMessages,
   normalizeAppLang,
   SUPPORTED_LANGS,
@@ -64,7 +65,17 @@ describe('i18n (en, ja-JP, zh-CN, zh-TW, ko-KR)', () => {
       expect(m.stateOff.length).toBeGreaterThan(0);
       expect(m.fontPackSharedHint.length).toBeGreaterThan(0);
       expect(m.fontDeleting.length).toBeGreaterThan(0);
+      expect(m.formatBackupMetaLabel('15:42', 8)).toContain('15:42');
+      expect(m.formatBackupMetaLabel('15:42', 8)).toContain('8');
     }
+
+    const now = new Date(2026, 10, 29, 16, 0).getTime();
+    const sameDay = new Date(2026, 10, 29, 9, 5).getTime();
+    const otherDay = new Date(2026, 10, 28, 15, 42).getTime();
+    const otherYear = new Date(2025, 11, 31, 23, 59).getTime();
+    expect(formatBackupTimestamp(sameDay, 'ja-JP', now)).toBe('09:05');
+    expect(formatBackupTimestamp(otherDay, 'ja-JP', now)).toBe('11/28 15:42');
+    expect(formatBackupTimestamp(otherYear, 'en', now)).toBe('2025/12/31 23:59');
   });
 
   it('has zero unused MessageCatalog keys across non-test src/ files', () => {

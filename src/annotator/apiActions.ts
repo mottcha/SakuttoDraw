@@ -8,15 +8,33 @@ import {
 } from '@excalidraw/excalidraw';
 import type { AppState, BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import type { NonDeletedExcalidrawElement } from '@excalidraw/excalidraw/element/types';
-import type { AppLang, ExportFormat, ExportImageFormat, ExportOpts, Prefs } from '../types/annotator';
+import type {
+  AppLang,
+  CanvasBackupMetadata,
+  CanvasBackupSnapshot,
+  ExportFormat,
+  ExportImageFormat,
+  ExportOpts,
+  Prefs,
+} from '../types/annotator';
 import { getMessages } from '../i18n/messages';
-import { clearIndexedDbFiles } from '../services/filesDb';
 import {
+  awaitPendingBackupTasks,
+  clearCanvasBackup,
+  loadCanvasBackup,
+  loadCanvasBackupMeta,
+  saveCanvasBackup,
+} from '../services/canvasBackupDb';
+import { clearIndexedDbFiles, saveFilesToIndexedDb } from '../services/filesDb';
+import {
+  buildCanvasBackupSnapshot,
   cancelPendingScenePersist,
   DEFAULT_PEN_COLOR,
   LS_ELEMENTS_KEY,
+  markPersistedFileIds,
   normalizeFormat,
   patchSavedAppState,
+  persistSceneImmediately,
   prefsToAppStatePatch,
   resetPersistedFilesCache,
   savePrefs,
@@ -451,9 +469,32 @@ export async function runInstantResetWithApi(
     storage?: Storage | null;
     idb?: IDBFactory | null;
   } = {},
-): Promise<{ ok: boolean; reason?: string }> {
+): Promise<{ ok: boolean; reason?: string; backupMeta?: CanvasBackupMetadata | null }> {
   if (!api) {
     return { ok: false, reason: 'api-not-ready' };
+  }
+
+  const t = getMessages(prefs.lang);
+  const rawElements = typeof api.getSceneElements === 'function' ? api.getSceneElements() : [];
+  const nonDeleted = rawElements.filter((el) => !el.isDeleted);
+  let savedBackupMeta: CanvasBackupMetadata | null = null;
+  let backupStatus: 'none' | 'saved' | 'failed' = 'none';
+
+  if (prefs.quickOpts.saveResetBackup && nonDeleted.length > 0) {
+    const rawAppState = typeof api.getAppState === 'function' ? api.getAppState() : ({} as AppState);
+    const rawFiles = typeof api.getFiles === 'function' ? api.getFiles() : {};
+    const snapshot = buildCanvasBackupSnapshot({
+      elements: nonDeleted,
+      appState: rawAppState as unknown as Record<string, unknown>,
+      files: rawFiles,
+    });
+    const ok = await saveCanvasBackup(snapshot, idb);
+    if (ok) {
+      backupStatus = 'saved';
+      savedBackupMeta = { savedAt: snapshot.savedAt, elementCount: snapshot.elementCount };
+    } else {
+      backupStatus = 'failed';
+    }
   }
 
   // Prevent any debounced onChange snapshot from overwriting the freshly reset storage
@@ -486,8 +527,153 @@ export async function runInstantResetWithApi(
   resetPersistedFilesCache(idb);
   savePrefs(prefs, storage);
 
-  showToast?.(getMessages(prefs.lang).toastResetDone);
-  return { ok: true };
+  const backupMeta =
+    backupStatus === 'saved' ? savedBackupMeta : await loadCanvasBackupMeta(idb);
+
+  if (backupStatus === 'saved') {
+    showToast?.(t.toastResetDoneWithBackup);
+  } else if (backupStatus === 'failed') {
+    showToast?.(t.toastResetBackupFailed);
+  } else {
+    showToast?.(t.toastResetDone);
+  }
+  return { ok: true, backupMeta };
+}
+
+export async function restoreCanvasBackupWithApi(
+  api: ExcalidrawImperativeAPI | null,
+  prefs: Prefs,
+  {
+    showToast,
+    storage = typeof localStorage !== 'undefined' ? localStorage : null,
+    idb = typeof indexedDB !== 'undefined' ? indexedDB : null,
+  }: {
+    showToast?: (msg: string) => void;
+    storage?: Storage | null;
+    idb?: IDBFactory | null;
+  } = {},
+): Promise<{
+  ok: boolean;
+  reason?: 'api-not-ready' | 'no-backup';
+  swapped: boolean;
+  backupMetaAfter: CanvasBackupMetadata | null;
+}> {
+  if (!api) {
+    return { ok: false, reason: 'api-not-ready', swapped: false, backupMetaAfter: null };
+  }
+
+  const t = getMessages(prefs.lang);
+  await awaitPendingBackupTasks();
+  const backup = await loadCanvasBackup(idb);
+  if (!backup) {
+    showToast?.(t.toastNoPreviousCanvas);
+    return { ok: false, reason: 'no-backup', swapped: false, backupMetaAfter: null };
+  }
+
+  const currentElements = typeof api.getSceneElements === 'function' ? api.getSceneElements() : [];
+  const currentNonDeleted = currentElements.filter((el) => !el.isDeleted);
+  const currentAppState = (
+    typeof api.getAppState === 'function' ? api.getAppState() : {}
+  ) as AppState;
+  const currentFiles = typeof api.getFiles === 'function' ? api.getFiles() : {};
+
+  let swapSnapshot: CanvasBackupSnapshot | null = null;
+  if (prefs.quickOpts.saveResetBackup && currentNonDeleted.length > 0) {
+    swapSnapshot = buildCanvasBackupSnapshot({
+      elements: currentNonDeleted,
+      appState: currentAppState as unknown as Record<string, unknown>,
+      files: currentFiles,
+    });
+  }
+
+  cancelPendingScenePersist();
+  clearRedactStyleIsolationState();
+  runSceneReplaceHooks();
+  resetPersistedFilesCache(idb);
+
+  await clearIndexedDbFiles(idb);
+  const backupFilesList = Object.values(backup.files || {});
+  if (backupFilesList.length > 0) {
+    const filesSaved = await saveFilesToIndexedDb(backup.files, idb);
+    if (filesSaved) {
+      markPersistedFileIds(idb, Object.keys(backup.files));
+    }
+  }
+
+  const nextAppState: Record<string, unknown> = {
+    ...currentAppState,
+    viewBackgroundColor: backup.appState.viewBackgroundColor,
+    gridSize: backup.appState.gridSize,
+    gridStep: backup.appState.gridStep,
+    gridModeEnabled: backup.appState.gridModeEnabled,
+    name: backup.appState.name,
+    selectedElementIds: {},
+    selectedGroupIds: {},
+    editingTextElement: null,
+    editingGroupId: null,
+    selectedLinearElement: null,
+    activeLockedId: null,
+    isCropping: false,
+    croppingElementId: null,
+    selectionElement: null,
+    multiElement: null,
+    newElement: null,
+    resizingElement: null,
+    showHyperlinkPopup: false,
+    openPopup: null,
+  };
+  if (backup.appState.viewport) {
+    nextAppState.scrollX = backup.appState.viewport.scrollX;
+    nextAppState.scrollY = backup.appState.viewport.scrollY;
+    nextAppState.zoom = {
+      value: backup.appState.viewport.zoomValue as AppState['zoom']['value'],
+    };
+  }
+
+  api.updateScene({
+    elements: backup.elements,
+    appState: nextAppState as unknown as AppState,
+    captureUpdate: CaptureUpdateAction.NEVER,
+  });
+  if (backupFilesList.length > 0) {
+    api.addFiles(backupFilesList);
+  }
+  silently(() => api.history?.clear());
+
+  if (!backup.appState.viewport && backup.elements.length > 0) {
+    silently(() =>
+      api.setViewport?.({
+        target: backup.elements,
+        fit: 'scale-down',
+        animation: false,
+        offsets: { ui: true },
+      }),
+    );
+  }
+
+  persistSceneImmediately(backup.elements, nextAppState, backup.files, storage, idb);
+
+  if (swapSnapshot) {
+    const swapSaved = await saveCanvasBackup(swapSnapshot, idb);
+    if (!swapSaved) {
+      const actualMeta = await loadCanvasBackupMeta(idb);
+      showToast?.(t.toastResetBackupFailed);
+      return { ok: true, swapped: false, backupMetaAfter: actualMeta };
+    }
+    showToast?.(t.toastCanvasRestoredWithSwap);
+    return {
+      ok: true,
+      swapped: true,
+      backupMetaAfter: {
+        savedAt: swapSnapshot.savedAt,
+        elementCount: swapSnapshot.elementCount,
+      },
+    };
+  }
+
+  await clearCanvasBackup(idb);
+  showToast?.(t.toastCanvasRestored);
+  return { ok: true, swapped: false, backupMetaAfter: null };
 }
 
 export function applyPenColorWithApi(

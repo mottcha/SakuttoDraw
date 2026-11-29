@@ -27,6 +27,8 @@ export function resetDomAndRuntime(): void {
   runtime.expAdvAccOpen = false;
   runtime.lastCanvasBg = null;
   runtime.onLangChange = null;
+  runtime.resetBackupMeta = null;
+  runtime.onResetBackupMetaChange = null;
   document.documentElement.lang = runtime.prefs.lang;
   clearRedactStyleIsolationState();
   clearTempFillSnapshot();
@@ -46,6 +48,7 @@ export function createMockApi(overrides: Record<string, unknown> = {}): Excalidr
     updateScene: () => {},
     resetScene: () => {},
     addFiles: () => {},
+    setViewport: () => {},
     history: { clear: () => {} },
     ...overrides,
   } as unknown as ExcalidrawImperativeAPI;
