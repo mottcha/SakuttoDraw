@@ -151,10 +151,15 @@ body,
   color: #f5f5fa;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.excalidraw.excalidraw--mobile .exq-toast {
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+.excalidraw.excalidraw--mobile .exq-toast,
+.excalidraw:has(.mobile-toolbar) .exq-toast {
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  transform: translateX(-50%) translateY(-10px);
 }
-.exq-toast.exq-toast-show {
+.exq-toast.exq-toast-show,
+.excalidraw.excalidraw--mobile .exq-toast.exq-toast-show,
+.excalidraw:has(.mobile-toolbar) .exq-toast.exq-toast-show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }

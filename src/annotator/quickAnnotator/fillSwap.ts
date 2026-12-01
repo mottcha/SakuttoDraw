@@ -265,19 +265,48 @@ export function toggleFillOrSwapColorsWithApi(
 
 const fillToggleSlot = createMountedSlot<{
   btn: HTMLButtonElement;
-  iconSlot: HTMLElement;
   lastIsFilled: boolean | null;
 }>();
 
+const expandedFillToggleSlot = createMountedSlot<{
+  btn: HTMLButtonElement;
+  lastIsFilled: boolean | null;
+}>();
+
+let swapIconRotated = false;
+
 function updateFillToggleButtonState(
-  state: { btn: HTMLButtonElement; iconSlot: HTMLElement; lastIsFilled: boolean | null },
+  state: { btn: HTMLButtonElement; lastIsFilled: boolean | null },
   isFilled: boolean,
 ): void {
+  state.btn.classList.toggle('exq-swap-rotated', swapIconRotated);
   if (state.lastIsFilled === isFilled) return;
   state.lastIsFilled = isFilled;
   state.btn.classList.toggle('exq-is-filled', isFilled);
   state.btn.setAttribute('aria-pressed', String(isFilled));
-  state.iconSlot.replaceChildren(svgIcon(isFilled ? 'fillBucketSolid' : 'fillBucket', 16, '0 0 24 24', 1.8));
+}
+
+function handleSwapButtonClick(e: Event): void {
+  e.preventDefault();
+  e.stopPropagation();
+  const changed = toggleFillOrSwapColorsWithApi(runtime.api, {
+    lang: runtime.prefs.lang,
+    showToast,
+    defaultPenColor: getCurrentPenColor(),
+    targetMode: 'toggle',
+  });
+  if (changed) {
+    swapIconRotated = !swapIconRotated;
+  }
+  scheduleSync();
+}
+
+function findDirectChildContaining(container: Element, target: Element): Element | null {
+  let node: Element | null = target;
+  while (node && node.parentElement !== container) {
+    node = node.parentElement;
+  }
+  return node?.parentElement === container ? node : null;
 }
 
 function syncCompactFillToggle(container: Element, isMobile: boolean): boolean {
@@ -297,7 +326,11 @@ function syncCompactFillToggle(container: Element, isMobile: boolean): boolean {
     return true;
   }
 
-  const iconSlot = el('span', { class: 'exq-fill-btn-icon', 'aria-hidden': 'true' });
+  const iconSlot = el(
+    'span',
+    { class: 'exq-fill-btn-icon', 'aria-hidden': 'true' },
+    svgIcon('swapColors', 16, '0 0 24 24', 1.6),
+  );
   const btn = el(
     'button',
     {
@@ -310,17 +343,7 @@ function syncCompactFillToggle(container: Element, isMobile: boolean): boolean {
     },
     iconSlot,
   );
-  btn.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleFillOrSwapColorsWithApi(runtime.api, {
-      lang: runtime.prefs.lang,
-      showToast,
-      defaultPenColor: getCurrentPenColor(),
-      targetMode: 'toggle',
-    });
-    scheduleSync();
-  });
+  btn.addEventListener('click', handleSwapButtonClick);
 
   const wrap = el(
     'div',
@@ -332,7 +355,6 @@ function syncCompactFillToggle(container: Element, isMobile: boolean): boolean {
   const bgItem = bgTrigger.closest(EXCALIDRAW_SELECTORS.compactActionItem);
   fillToggleSlot.mount(container, runtime.prefs.lang, [wrap], {
     btn,
-    iconSlot,
     lastIsFilled: null,
   });
   if (bgItem && bgItem.parentElement === container) {
@@ -346,6 +368,61 @@ function syncCompactFillToggle(container: Element, isMobile: boolean): boolean {
   return true;
 }
 
+function syncExpandedFillToggle(container: Element): boolean {
+  const strokeTrigger = container.querySelector(EXCALIDRAW_SELECTORS.strokePopupTrigger);
+  const bgTrigger = container.querySelector(EXCALIDRAW_SELECTORS.bgPopupTrigger);
+  const { isFilledOnly, eligible } = getActiveStrokeFillState(runtime.api);
+
+  if (!strokeTrigger || !bgTrigger || !eligible) {
+    expandedFillToggleSlot.clear(container);
+    return false;
+  }
+
+  const t = getMessages(runtime.prefs.lang);
+  let mounted = expandedFillToggleSlot.get(container);
+  if (mounted && mounted.lang === runtime.prefs.lang && mounted.nodes.every((n) => n.isConnected)) {
+    updateFillToggleButtonState(mounted.state, isFilledOnly);
+    return true;
+  }
+
+  const iconSlot = el(
+    'span',
+    { class: 'exq-fill-btn-icon', 'aria-hidden': 'true' },
+    svgIcon('swapColors', 14, '0 0 24 24', 1.6),
+  );
+  const btn = el(
+    'button',
+    {
+      type: 'button',
+      class: 'exq-fill-toggle-btn exq-fill-toggle-btn--expanded',
+      'data-exq-fill-toggle': '1',
+      title: t.swapStrokeFillTitle,
+      'aria-label': t.swapStrokeFillTitle,
+      'aria-pressed': String(isFilledOnly),
+    },
+    iconSlot,
+    el('span', { class: 'exq-fill-btn-label' }, t.swapStrokeFillLabel),
+    el('span', { class: 'exq-fill-shortcut', 'aria-hidden': 'true' }, '⇧X'),
+  );
+  btn.addEventListener('click', handleSwapButtonClick);
+
+  const wrap = el('div', { class: 'exq-fill-expanded-item' }, btn);
+  const bgSection = findDirectChildContaining(container, bgTrigger);
+  expandedFillToggleSlot.mount(container, runtime.prefs.lang, [wrap], {
+    btn,
+    lastIsFilled: null,
+  });
+  if (bgSection) {
+    container.insertBefore(wrap, bgSection.nextSibling);
+  } else {
+    container.append(wrap);
+  }
+
+  mounted = expandedFillToggleSlot.get(container)!;
+  updateFillToggleButtonState(mounted.state, isFilledOnly);
+  return true;
+}
+
 export function syncStylesPanelColorSwap(root: ParentNode = document): boolean {
   restoreTempFillIfToolChanged(runtime.api);
 
@@ -353,6 +430,11 @@ export function syncStylesPanelColorSwap(root: ParentNode = document): boolean {
   const slimContainer = root.querySelector(EXCALIDRAW_SELECTORS.slimStyleActions);
   if (slimContainer) {
     updated = syncCompactFillToggle(slimContainer, false) || updated;
+  }
+
+  const expandedContainer = root.querySelector(EXCALIDRAW_SELECTORS.expandedStyleActions);
+  if (expandedContainer) {
+    updated = syncExpandedFillToggle(expandedContainer) || updated;
   }
 
   const mobileContainer = root.querySelector(EXCALIDRAW_SELECTORS.mobileStyleActionsLeft);
