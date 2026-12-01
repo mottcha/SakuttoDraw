@@ -119,6 +119,7 @@ export const EXCALIDRAW_SELECTORS = {
   contextMenuPopover: '.context-menu-popover',
   contextMenuItemButton: `:scope > button.${EXCALIDRAW_CLASSES.contextMenuItem}`,
   slimStyleActions: '.App-menu_top__left .compact-shape-actions, .compact-shape-actions-island .compact-shape-actions',
+  expandedStyleActions: '.App-menu__left .selected-shape-actions',
   mobileStyleActions: '.mobile-shape-actions',
   mobileStyleActionsLeft: '.mobile-shape-actions > div:first-child',
   desktopMenuTopLeft: '.App-menu_top__left',

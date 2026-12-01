@@ -99,6 +99,7 @@ export interface MessageCatalog {
   fontLicenseCjkFallback: string;
   redactColorTitle: string;
   swapStrokeFillTitle: string;
+  swapStrokeFillLabel: string;
   toastColorSwapped: string;
   cjkLangName: Record<CjkLang, string>;
   fontDownload: string;
@@ -176,7 +177,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     exportFormat: 'Format',
     exportPresetLabel: 'Export mode',
     exportPresetScreenshot: 'Screenshot',
-    exportPresetWhiteboard: 'Whiteboard',
+    exportPresetWhiteboard: 'Canvas',
     exportPresetSummaryScreenshot: 'Transparent · No padding',
     exportPresetSummaryWhiteboard: 'With background · Padded',
     exportPresetSummaryCustom: 'Custom settings',
@@ -235,6 +236,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     fontLicenseCjkFallback: 'CJK fallback',
     redactColorTitle: 'Fill color',
     swapStrokeFillTitle: 'Toggle fill / swap stroke & background (Shift+X)',
+    swapStrokeFillLabel: 'Swap stroke & fill',
     toastColorSwapped: 'Swapped stroke & background',
     cjkLangName: {
       ja: 'JP Hand-drawn',
@@ -316,7 +318,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     exportFormat: '保存形式',
     exportPresetLabel: '出力モード',
     exportPresetScreenshot: 'スクショ',
-    exportPresetWhiteboard: 'ホワイトボード',
+    exportPresetWhiteboard: '図解',
     exportPresetSummaryScreenshot: '背景透過・余白なし',
     exportPresetSummaryWhiteboard: '背景あり・余白あり',
     exportPresetSummaryCustom: 'カスタム設定',
@@ -375,6 +377,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     fontLicenseCjkFallback: 'CJK 補完',
     redactColorTitle: '塗りつぶし色',
     swapStrokeFillTitle: '塗りつぶし切替・ストロークと背景色を入替 (Shift+X)',
+    swapStrokeFillLabel: '線と背景を入れ替え',
     toastColorSwapped: 'ストロークと背景色を入れ替えました',
     cjkLangName: {
       ja: '日本語 (手書き)',
@@ -456,7 +459,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     exportFormat: '保存格式',
     exportPresetLabel: '导出模式',
     exportPresetScreenshot: '截图',
-    exportPresetWhiteboard: '白板',
+    exportPresetWhiteboard: '画布',
     exportPresetSummaryScreenshot: '透明背景 · 无边距',
     exportPresetSummaryWhiteboard: '含背景 · 带边距',
     exportPresetSummaryCustom: '自定义设置',
@@ -515,6 +518,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     fontLicenseCjkFallback: 'CJK 补充',
     redactColorTitle: '填充颜色',
     swapStrokeFillTitle: '切换填充/交换描边与背景色 (Shift+X)',
+    swapStrokeFillLabel: '交换描边与背景',
     toastColorSwapped: '已交换描边与背景色',
     cjkLangName: {
       ja: '日语 (手写)',
@@ -596,7 +600,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     exportFormat: '儲存格式',
     exportPresetLabel: '匯出模式',
     exportPresetScreenshot: '截圖',
-    exportPresetWhiteboard: '白板',
+    exportPresetWhiteboard: '畫布',
     exportPresetSummaryScreenshot: '透明背景 · 無邊距',
     exportPresetSummaryWhiteboard: '含背景 · 加邊距',
     exportPresetSummaryCustom: '自訂設定',
@@ -655,6 +659,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     fontLicenseCjkFallback: 'CJK 補充',
     redactColorTitle: '填滿顏色',
     swapStrokeFillTitle: '切換填滿/交換筆畫與背景色 (Shift+X)',
+    swapStrokeFillLabel: '交換筆畫與背景',
     toastColorSwapped: '已交換筆畫與背景色',
     cjkLangName: {
       ja: '日文 (手寫)',
@@ -736,7 +741,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     exportFormat: '저장 형식',
     exportPresetLabel: '내보내기 모드',
     exportPresetScreenshot: '스크린샷',
-    exportPresetWhiteboard: '화이트보드',
+    exportPresetWhiteboard: '캔버스',
     exportPresetSummaryScreenshot: '투명 배경 · 여백 없음',
     exportPresetSummaryWhiteboard: '배경 포함 · 여백 추가',
     exportPresetSummaryCustom: '사용자 지정',
@@ -795,6 +800,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     fontLicenseCjkFallback: 'CJK 보완',
     redactColorTitle: '채우기 색상',
     swapStrokeFillTitle: '채우기 전환 / 선과 배경색 바꾸기 (Shift+X)',
+    swapStrokeFillLabel: '선과 배경 교체',
     toastColorSwapped: '선 색상과 배경색을 바꿨습니다',
     cjkLangName: {
       ja: '일본어 (손글씨)',

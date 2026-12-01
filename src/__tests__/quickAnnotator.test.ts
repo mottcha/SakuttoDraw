@@ -117,10 +117,16 @@ describe('quickAnnotator desktop DOM sync, language switcher, and layout modes',
     const svgBtn = document.querySelector<HTMLButtonElement>('[data-exq-format="svg"]')!;
 
     expect(document.querySelector('[data-exq-scale]')).toBeNull();
+    expect(ssBtn.textContent).toBe('スクショ');
+    expect(wbBtn.textContent).toBe('図解');
     expect(ssBtn.classList.contains('exq-active')).toBe(true);
     expect(ssBtn.getAttribute('aria-checked')).toBe('true');
     expect(wbBtn.classList.contains('exq-active')).toBe(false);
-    expect(summaryEl.textContent).toBe('背景透過・余白なし');
+    expect(summaryEl.getAttribute('aria-label')).toBe('背景透過・余白なし');
+    expect(summaryEl.classList.contains('exq-exp-stage--transparent')).toBe(true);
+    expect(summaryEl.classList.contains('exq-exp-stage--tight')).toBe(true);
+    expect(summaryEl.classList.contains('exq-exp-stage--dark')).toBe(false);
+    expect(summaryEl.querySelector('.exq-exp-stage-badge')?.classList.contains('exq-visible')).toBe(false);
     expect(advRoot.classList.contains('exq-open')).toBe(false);
     expect(advToggle.getAttribute('aria-expanded')).toBe('false');
 
@@ -132,7 +138,7 @@ describe('quickAnnotator desktop DOM sync, language switcher, and layout modes',
     expect(bgSwitch.getAttribute('aria-label')).toBe('背景の透明化');
     expect(padSwitch.getAttribute('aria-label')).toBe('余白を追加');
 
-    // Switch to Whiteboard preset
+    // Switch to Whiteboard (Diagram/Canvas) preset
     wbBtn.click();
     expect(runtime.prefs.exportOpts.background).toBe(true);
     expect(runtime.prefs.exportOpts.padding).toBe(true);
@@ -140,7 +146,9 @@ describe('quickAnnotator desktop DOM sync, language switcher, and layout modes',
     expect(ssBtn.classList.contains('exq-active')).toBe(false);
     expect(bgSwitch.classList.contains('exq-on')).toBe(false);
     expect(padSwitch.classList.contains('exq-on')).toBe(true);
-    expect(summaryEl.textContent).toBe('背景あり・余白あり');
+    expect(summaryEl.getAttribute('aria-label')).toBe('背景あり・余白あり');
+    expect(summaryEl.classList.contains('exq-exp-stage--transparent')).toBe(false);
+    expect(summaryEl.classList.contains('exq-exp-stage--tight')).toBe(false);
 
     // Open advanced settings and customize padding -> transitions to custom (both presets inactive)
     advToggle.click();
@@ -151,20 +159,30 @@ describe('quickAnnotator desktop DOM sync, language switcher, and layout modes',
     expect(runtime.prefs.exportOpts.padding).toBe(false);
     expect(ssBtn.classList.contains('exq-active')).toBe(false);
     expect(wbBtn.classList.contains('exq-active')).toBe(false);
-    expect(summaryEl.textContent).toBe('カスタム設定');
+    expect(summaryEl.getAttribute('aria-label')).toBe('カスタム設定');
+    expect(summaryEl.classList.contains('exq-exp-stage--transparent')).toBe(false);
+    expect(summaryEl.classList.contains('exq-exp-stage--tight')).toBe(true);
+    expect(summaryEl.querySelector('.exq-exp-stage-badge')?.classList.contains('exq-visible')).toBe(true);
+    expect(summaryEl.querySelector('.exq-exp-stage-badge')?.textContent).toBe('カスタム設定');
 
-    // Enable dark mode -> summary appends dark tag; switch format on layer-1
+    // Enable dark mode -> stage enters dark mode & badge appends dark tag; switch format on layer-1
     darkSwitch.click();
-    expect(summaryEl.textContent).toBe('カスタム設定・ダーク');
+    expect(summaryEl.getAttribute('aria-label')).toBe('カスタム設定・ダーク');
+    expect(summaryEl.classList.contains('exq-exp-stage--dark')).toBe(true);
+    expect(summaryEl.querySelector('.exq-exp-stage-badge')?.textContent).toBe('カスタム設定・ダーク');
     svgBtn.click();
     expect(loadPrefs(localStorage).exportOpts.format).toBe('svg');
     expect(loadPrefs(localStorage).exportOpts.darkMode).toBe(true);
 
-    // Language switch updates localized labels & summary
+    // Language switch updates localized labels & visual stage summary
     applyLanguage('en');
     syncMainMenu();
     expect(document.querySelector('[data-exq-exp-preset="screenshot"]')?.textContent).toBe('Screenshot');
-    expect(document.querySelector('[data-exq-exp-summary="1"]')?.textContent).toBe('Custom settings · Dark');
+    expect(document.querySelector('[data-exq-exp-preset="whiteboard"]')?.textContent).toBe('Canvas');
+    expect(document.querySelector('[data-exq-exp-summary="1"]')?.getAttribute('aria-label')).toBe(
+      'Custom settings · Dark',
+    );
+    expect(document.querySelector('.exq-exp-stage-badge')?.textContent).toBe('Custom settings · Dark');
   });
 
   it('injects top-right Copy/Save bar and unified extra tools menu in mobile layout', () => {

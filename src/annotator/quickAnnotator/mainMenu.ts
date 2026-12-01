@@ -27,6 +27,67 @@ import { runtime, sendEscape } from './runtime';
 
 const mainMenuSlot = createMountedSlot<Record<string, never>>();
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
+
+function buildExportPreviewDiagramSvg(): SVGSVGElement {
+  const svg = svgEl('svg', {
+    class: 'exq-exp-diagram',
+    width: 112,
+    height: 44,
+    viewBox: '0 0 112 44',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+  svg.append(
+    svgEl('rect', { class: 'exq-exp-d-win', x: 6, y: 4, width: 54, height: 36, rx: 5, 'stroke-width': 1.4 }),
+    svgEl('rect', { class: 'exq-exp-d-bar', x: 12, y: 9, width: 22, height: 3, rx: 1.5 }),
+    svgEl('rect', { class: 'exq-exp-d-box', x: 11, y: 15, width: 44, height: 20, rx: 3.5, 'stroke-width': 1.8 }),
+    svgEl('path', {
+      class: 'exq-exp-d-accent',
+      d: 'M77 17 C70 17 65 20 60 24',
+      'stroke-width': 1.7,
+      'stroke-linecap': 'round',
+    }),
+    svgEl('path', {
+      class: 'exq-exp-d-accent',
+      d: 'M64 20.5 L59.5 24.5 L65 25.5',
+      'stroke-width': 1.7,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }),
+    svgEl('line', {
+      class: 'exq-exp-d-accent',
+      x1: 81,
+      y1: 15,
+      x2: 104,
+      y2: 15,
+      'stroke-width': 1.9,
+      'stroke-linecap': 'round',
+    }),
+    svgEl('line', {
+      class: 'exq-exp-d-accent',
+      x1: 81,
+      y1: 21,
+      x2: 98,
+      y2: 21,
+      'stroke-width': 1.9,
+      'stroke-linecap': 'round',
+    }),
+  );
+  return svg;
+}
+
 /* ================= Main Menu Injection (Save / Copy / Export Settings) ================= */
 function buildMainMenuExportBlock(): DocumentFragment {
   const t = getMessages(runtime.prefs.lang);
@@ -36,7 +97,7 @@ function buildMainMenuExportBlock(): DocumentFragment {
     makeDropdownActionItem({
       className: `${EXCALIDRAW_CLASSES.radixMenuItem} exq-main-export-action`,
       attrs: { 'data-exq-main-action': actionMode === 'save' ? 'png' : 'copy' },
-      icon: svgIcon(iconName, 15),
+      icon: svgIcon(iconName, 16, undefined, 1.5),
       label,
       onClick: () => {
         if (actionMode === 'save') {
@@ -59,37 +120,56 @@ function buildMainMenuExportBlock(): DocumentFragment {
   const switchUpdaters = new Map<string, (on: boolean) => void>();
   const presetBtnMap = new Map<'screenshot' | 'whiteboard', HTMLButtonElement>();
   const formatBtnMap = new Map<ExportFormat, HTMLButtonElement>();
-  let summaryEl: HTMLElement | null = null;
+  let presetSegEl: HTMLElement | null = null;
+  let stageEl: HTMLElement | null = null;
+  let stageBadgeEl: HTMLElement | null = null;
   let advRoot: HTMLElement | null = null;
   let advToggleBtn: HTMLButtonElement | null = null;
   let acc: ReturnType<typeof createAccordionSection> | null = null;
 
   const refresh = () => {
     acc?.setOpen(runtime.expAccOpen);
-    const curPreset = resolveExportPreset(runtime.prefs.exportOpts);
+    const opts = runtime.prefs.exportOpts;
+    const curPreset = resolveExportPreset(opts);
     for (const [preset, btn] of presetBtnMap) {
       const active = curPreset === preset;
       btn.classList.toggle('exq-active', active);
       btn.setAttribute('aria-checked', String(active));
     }
-    if (summaryEl) {
+    if (presetSegEl) {
+      presetSegEl.classList.toggle('exq-exp-tabs--right', curPreset === 'whiteboard');
+      presetSegEl.classList.toggle('exq-exp-tabs--custom', curPreset === 'custom');
+    }
+    if (stageEl) {
       const baseSummary =
         curPreset === 'screenshot'
           ? t.exportPresetSummaryScreenshot
           : curPreset === 'whiteboard'
             ? t.exportPresetSummaryWhiteboard
             : t.exportPresetSummaryCustom;
-      const darkSuffix = runtime.prefs.exportOpts.darkMode
+      const darkSuffix = opts.darkMode
         ? `${runtime.prefs.lang === 'ja-JP' ? '・' : ' · '}${t.exportSummaryDarkTag}`
         : '';
-      summaryEl.textContent = `${baseSummary}${darkSuffix}`;
+      const fullSummary = `${baseSummary}${darkSuffix}`;
+      stageEl.setAttribute('aria-label', fullSummary);
+      stageEl.setAttribute('title', fullSummary);
+      stageEl.classList.toggle('exq-exp-stage--transparent', !opts.background);
+      stageEl.classList.toggle('exq-exp-stage--tight', !opts.padding);
+      stageEl.classList.toggle('exq-exp-stage--dark', Boolean(opts.darkMode));
+    }
+    if (stageBadgeEl) {
+      const badgeParts: string[] = [];
+      if (curPreset === 'custom') badgeParts.push(t.exportPresetSummaryCustom);
+      if (opts.darkMode) badgeParts.push(t.exportSummaryDarkTag);
+      stageBadgeEl.textContent = badgeParts.join(runtime.prefs.lang === 'ja-JP' ? '・' : ' · ');
+      stageBadgeEl.classList.toggle('exq-visible', badgeParts.length > 0);
     }
     for (const [key, setChecked] of switchUpdaters) {
-      const rawOn = !!runtime.prefs.exportOpts[key as keyof typeof runtime.prefs.exportOpts];
+      const rawOn = !!opts[key as keyof typeof opts];
       const on = key === 'background' ? !rawOn : rawOn;
       setChecked(on);
     }
-    const curFmt = normalizeFormat(runtime.prefs.exportOpts.format);
+    const curFmt = normalizeFormat(opts.format);
     for (const [fmt, btn] of formatBtnMap) {
       const active = curFmt === fmt;
       btn.classList.toggle('exq-active', active);
@@ -115,11 +195,15 @@ function buildMainMenuExportBlock(): DocumentFragment {
   });
   acc.root.addEventListener('click', (e) => e.stopPropagation());
 
-  const presetSeg = el('div', {
-    class: 'exq-exp-preset-seg',
-    role: 'radiogroup',
-    'aria-label': t.exportPresetLabel,
-  });
+  presetSegEl = el(
+    'div',
+    {
+      class: 'exq-exp-preset-seg',
+      role: 'radiogroup',
+      'aria-label': t.exportPresetLabel,
+    },
+    el('div', { class: 'exq-exp-tab-indicator', 'aria-hidden': 'true' }),
+  );
   for (const preset of ['screenshot', 'whiteboard'] as const) {
     const label = preset === 'screenshot' ? t.exportPresetScreenshot : t.exportPresetWhiteboard;
     const btn = el(
@@ -142,12 +226,32 @@ function buildMainMenuExportBlock(): DocumentFragment {
       refresh();
     });
     presetBtnMap.set(preset, btn);
-    presetSeg.append(btn);
+    presetSegEl.append(btn);
   }
-  acc.nest.append(presetSeg);
 
-  summaryEl = el('div', { class: 'exq-exp-summary', 'data-exq-exp-summary': '1' });
-  acc.nest.append(summaryEl);
+  stageBadgeEl = el('span', { class: 'exq-exp-stage-badge', 'aria-hidden': 'true' });
+  stageEl = el(
+    'div',
+    {
+      class: 'exq-exp-stage',
+      role: 'img',
+      'data-exq-exp-summary': '1',
+    },
+    el('div', { class: 'exq-exp-sheet', 'aria-hidden': 'true' }),
+    el(
+      'div',
+      { class: 'exq-exp-crop', 'aria-hidden': 'true' },
+      el('span', { class: 'exq-exp-corner exq-exp-corner--tl' }),
+      el('span', { class: 'exq-exp-corner exq-exp-corner--tr' }),
+      el('span', { class: 'exq-exp-corner exq-exp-corner--bl' }),
+      el('span', { class: 'exq-exp-corner exq-exp-corner--br' }),
+    ),
+    buildExportPreviewDiagramSvg(),
+    stageBadgeEl,
+  );
+
+  const exportCard = el('div', { class: 'exq-exp-card' }, presetSegEl, stageEl);
+  acc.nest.append(exportCard);
 
   const fmtSeg = el('div', { class: 'exq-scale-seg exq-fmt-seg', role: 'radiogroup', 'aria-label': t.exportFormat });
   for (const fmt of ['png', 'svg'] as const) {

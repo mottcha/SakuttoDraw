@@ -179,7 +179,7 @@ export function createAccordionSection({
       [toggleAttr]: '1',
       'aria-expanded': String(initialOpen),
     },
-    svgIcon(iconName, 14),
+    svgIcon(iconName, 16, undefined, 1.5),
     el('span', null, label),
     chev,
   );

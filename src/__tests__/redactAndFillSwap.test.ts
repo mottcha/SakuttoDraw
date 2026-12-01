@@ -196,7 +196,7 @@ describe('CustomSettings, Stroke-Fill Swap, and Blackout/Redact Tool', () => {
     expect(toggleFillOrSwapColorsWithApi(mockToolApi, { lang: 'ja-JP' })).toBe(false);
   });
 
-  it('injects textless Fill bucket toggle in Slim and Mobile when eligible, hides on pen/text, and never leaves standalone Expanded segment', () => {
+  it('injects stroke/background swap button in Slim, Mobile, and Expanded panels when eligible, and hides on pen/text', () => {
     clearTempFillSnapshot();
     applyLanguage('ja-JP');
     let activeToolType = 'rectangle';
@@ -223,6 +223,13 @@ describe('CustomSettings, Stroke-Fill Swap, and Blackout/Redact Tool', () => {
           </div>
         </div>
       </div>
+      <div class="App-menu__left">
+        <div class="selected-shape-actions">
+          <div class="stroke-block"><button data-openpopup="elementStroke"></button></div>
+          <div class="bg-block"><button data-openpopup="elementBackground"></button></div>
+          <fieldset class="stroke-width-block"></fieldset>
+        </div>
+      </div>
       <div class="mobile-shape-actions">
         <div>
           <div class="compact-action-item"><button data-openpopup="elementStroke"></button></div>
@@ -234,29 +241,37 @@ describe('CustomSettings, Stroke-Fill Swap, and Blackout/Redact Tool', () => {
 
     expect(syncStylesPanelColorSwap()).toBe(true);
     const slimBtn = document.querySelector<HTMLButtonElement>('.App-menu_top__left [data-exq-fill-toggle="1"]');
+    const expBtn = document.querySelector<HTMLButtonElement>('.App-menu__left [data-exq-fill-toggle="1"]');
     const mobBtn = document.querySelector<HTMLButtonElement>('.mobile-shape-actions [data-exq-fill-toggle="1"]');
     expect(slimBtn?.textContent).toBe('');
     expect(mobBtn?.textContent).toBe('');
-    expect(document.querySelector('.exq-fill-btn-label')).toBeNull();
+    expect(expBtn?.classList.contains('exq-fill-toggle-btn--expanded')).toBe(true);
+    expect(expBtn?.querySelector('.exq-fill-btn-label')?.textContent).toBe('線と背景を入れ替え');
+    expect(expBtn?.querySelector('.exq-fill-shortcut')?.textContent).toBe('⇧X');
+    // Expanded swap bar is inserted immediately after the background block
+    expect(document.querySelector('.App-menu__left .bg-block')?.nextElementSibling?.classList.contains('exq-fill-expanded-item')).toBe(true);
     expect(slimBtn?.getAttribute('aria-label')).toContain('Shift+X');
     expect(slimBtn?.getAttribute('title')).toContain('Shift+X');
+    expect(expBtn?.getAttribute('aria-label')).toContain('Shift+X');
     expect(mobBtn?.getAttribute('aria-label')).toContain('Shift+X');
     expect(slimBtn?.classList.contains('exq-is-filled')).toBe(false);
     expect(slimBtn?.getAttribute('aria-pressed')).toBe('false');
-    const hollowSvgHtml = slimBtn?.querySelector('.exq-fill-btn-icon')?.innerHTML ?? '';
-    expect(hollowSvgHtml.length).toBeGreaterThan(0);
+    expect(expBtn?.getAttribute('aria-pressed')).toBe('false');
+    expect(slimBtn?.querySelector('.exq-fill-btn-icon svg')).toBeTruthy();
 
     currentStroke = 'transparent';
     currentBg = '#c2255c';
     syncStylesPanelColorSwap();
     expect(slimBtn?.classList.contains('exq-is-filled')).toBe(true);
     expect(slimBtn?.getAttribute('aria-pressed')).toBe('true');
-    expect(slimBtn?.querySelector('.exq-fill-btn-icon')?.innerHTML).not.toBe(hollowSvgHtml);
+    expect(expBtn?.classList.contains('exq-is-filled')).toBe(true);
+    expect(expBtn?.getAttribute('aria-pressed')).toBe('true');
     expect(mobBtn?.classList.contains('exq-is-filled')).toBe(true);
 
     activeToolType = 'freedraw';
     syncStylesPanelColorSwap();
     expect(document.querySelector('.App-menu_top__left [data-exq-fill-toggle="1"]')).toBeNull();
+    expect(document.querySelector('.App-menu__left [data-exq-fill-toggle="1"]')).toBeNull();
     expect(document.querySelector('.mobile-shape-actions [data-exq-fill-toggle="1"]')).toBeNull();
   });
 

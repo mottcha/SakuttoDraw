@@ -69,19 +69,26 @@
 .exq-acc-flat-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 0.625rem;
   width: 100%;
-  height: 31px;
-  padding: 0 9px;
+  height: 2rem;
+  padding: 0 0.5rem;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--border-radius-md, 6px);
   background: transparent;
-  color: var(--text-primary-color, #1b1b1f);
+  color: var(--color-on-surface, var(--text-primary-color, #1b1b1f));
   font-size: 0.875rem;
   font-weight: 400;
   cursor: pointer;
   text-align: left;
+  box-sizing: border-box;
   transition: background-color 0.12s ease;
+}
+.exq-acc-flat-btn > svg {
+  width: 1rem;
+  height: 1rem;
+  display: block;
+  flex-shrink: 0;
 }
 .exq-acc-flat-btn:hover { background: var(--button-hover-bg, #f1f0ff); }
 .exq-acc-chev {
@@ -95,9 +102,9 @@
 .exq-acc-nest {
   display: none;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   margin: 2px 0 2px 15px;
-  padding-left: 6px;
+  padding-left: 8px;
   border-left: 1.5px solid var(--default-border-color, rgba(0, 0, 0, 0.1));
 }
 .exq-acc-open > .exq-acc-nest { display: flex; }
@@ -135,20 +142,52 @@
   white-space: nowrap;
 }
 
-/* MainMenu Export Preset Switcher, Summary & Nested Advanced Accordion */
-.exq-exp-preset-seg {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  margin: 2px 4px 1px;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--color-surface-low, rgba(128, 128, 148, 0.14));
+/* MainMenu Export Preset Switcher, Animated Visual Mini-Canvas & Nested Advanced Accordion */
+.exq-exp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 2px 2px 1px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--default-border-color, rgba(128, 128, 148, 0.16));
+  background: var(--color-surface-low, rgba(128, 128, 148, 0.08));
 }
-.excalidraw.theme--dark .exq-exp-preset-seg {
+.excalidraw.theme--dark .exq-exp-card {
   background: rgba(0, 0, 0, 0.24);
 }
+.exq-exp-preset-seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 2px;
+  border-radius: 7px;
+}
+.exq-exp-tab-indicator {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 6px;
+  background: var(--island-bg-color, #ffffff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.excalidraw.theme--dark .exq-exp-tab-indicator {
+  background: var(--color-surface-mid, #2e2e36);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38);
+}
+.exq-exp-preset-seg.exq-exp-tabs--right .exq-exp-tab-indicator {
+  transform: translateX(100%);
+}
+.exq-exp-preset-seg.exq-exp-tabs--custom .exq-exp-tab-indicator {
+  opacity: 0;
+}
 .exq-exp-preset-btn {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   height: 26px;
   padding: 0 6px;
@@ -156,33 +195,190 @@
   border-radius: 5px;
   background: transparent;
   color: var(--exq-text-secondary);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+  transition: color 0.18s ease;
 }
 .exq-exp-preset-btn:hover:not(.exq-active) {
   color: var(--text-primary-color, #1b1b1f);
 }
 .exq-exp-preset-btn.exq-active {
-  background: var(--island-bg-color, #ffffff);
   color: var(--color-primary, #6965db);
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
-.excalidraw.theme--dark .exq-exp-preset-btn.exq-active {
-  background: var(--color-surface-mid, #2e2e36);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-.exq-exp-summary {
-  padding: 1px 8px 3px;
-  font-size: 10.5px;
-  line-height: 1.3;
-  color: var(--exq-text-secondary);
+
+.exq-exp-stage {
+  position: relative;
+  height: 74px;
+  border-radius: 7px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--default-border-color, rgba(128, 128, 148, 0.16));
+  background-color: #f6f6fa;
+  background-image:
+    linear-gradient(45deg, #dcdce4 25%, transparent 25%),
+    linear-gradient(-45deg, #dcdce4 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #dcdce4 75%),
+    linear-gradient(-45deg, transparent 75%, #dcdce4 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
   user-select: none;
+}
+.excalidraw.theme--dark .exq-exp-stage {
+  background-color: #24242c;
+  background-image:
+    linear-gradient(45deg, #32323d 25%, transparent 25%),
+    linear-gradient(-45deg, #32323d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #32323d 75%),
+    linear-gradient(-45deg, transparent 75%, #32323d 75%);
+}
+.exq-exp-sheet {
+  position: absolute;
+  inset: 7px 12px;
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  transition:
+    inset 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    background-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+.exq-exp-stage.exq-exp-stage--tight .exq-exp-sheet {
+  inset: 14px 24px;
+  border-radius: 3px;
+}
+.exq-exp-stage.exq-exp-stage--transparent .exq-exp-sheet {
+  opacity: 0;
+  box-shadow: none;
+}
+.exq-exp-stage.exq-exp-stage--dark .exq-exp-sheet {
+  background: #1a1a22;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+.exq-exp-crop {
+  position: absolute;
+  inset: 7px 12px;
+  pointer-events: none;
+  border: 1px dashed transparent;
+  transition:
+    inset 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease;
+}
+.exq-exp-stage.exq-exp-stage--tight .exq-exp-crop {
+  inset: 14px 24px;
+}
+.exq-exp-stage.exq-exp-stage--transparent .exq-exp-crop {
+  border-color: color-mix(in srgb, var(--color-primary, #6965db) 42%, transparent);
+}
+.exq-exp-corner {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--color-primary, #6965db);
+  border-style: solid;
+  border-width: 0;
+}
+.exq-exp-corner--tl {
+  top: -1px;
+  left: -1px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 2px;
+}
+.exq-exp-corner--tr {
+  top: -1px;
+  right: -1px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 2px;
+}
+.exq-exp-corner--bl {
+  bottom: -1px;
+  left: -1px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 2px;
+}
+.exq-exp-corner--br {
+  bottom: -1px;
+  right: -1px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: 2px;
+}
+.exq-exp-diagram {
+  position: relative;
+  z-index: 2;
+  display: block;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.exq-exp-stage.exq-exp-stage--tight .exq-exp-diagram {
+  transform: scale(1.03);
+}
+.exq-exp-d-win {
+  fill: #ffffff;
+  stroke: #cfd2de;
+}
+.exq-exp-d-bar {
+  fill: #9ca0b0;
+}
+.exq-exp-d-box {
+  fill: #e8ecff;
+  stroke: #c2255c;
+}
+.exq-exp-d-accent {
+  stroke: #c2255c;
+}
+.exq-exp-stage.exq-exp-stage--dark .exq-exp-d-win {
+  fill: #262632;
+  stroke: #58586a;
+}
+.exq-exp-stage.exq-exp-stage--dark .exq-exp-d-bar {
+  fill: #787890;
+}
+.exq-exp-stage.exq-exp-stage--dark .exq-exp-d-box {
+  fill: rgba(168, 165, 255, 0.22);
+  stroke: #ff6b8b;
+}
+.exq-exp-stage.exq-exp-stage--dark .exq-exp-d-accent {
+  stroke: #ff6b8b;
+}
+.exq-exp-stage-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 3;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.3;
+  background: rgba(27, 27, 31, 0.78);
+  color: #ffffff;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.exq-exp-stage-badge.exq-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .exq-exp-tab-indicator,
+  .exq-exp-sheet,
+  .exq-exp-crop,
+  .exq-exp-diagram,
+  .exq-exp-stage-badge {
+    transition: none;
+  }
 }
 .exq-exp-adv-root {
   display: flex;

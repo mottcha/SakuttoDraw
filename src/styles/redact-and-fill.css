@@ -1,4 +1,4 @@
-/* === Left Style Panel Stroke <-> Background Fill Toggle (Item 6) === */
+/* === Left Style Panel Stroke <-> Background Swap (Item 6) === */
 .exq-fill-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -7,37 +7,82 @@
   height: var(--mobile-action-button-size, 2rem);
   border-radius: var(--border-radius-lg, 8px);
   border: none;
-  background: var(--mobile-action-button-bg, var(--color-surface-low, rgba(128, 128, 148, 0.08)));
+  background: transparent;
   color: var(--color-on-surface, var(--text-primary-color, #1b1b1f));
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
 }
 .exq-fill-toggle-btn:hover {
   background: var(--button-hover-bg, #f1f0ff);
+  color: var(--color-on-primary-container, var(--text-primary-color, #1b1b1f));
 }
 .exq-fill-toggle-btn:active {
-  transform: scale(0.95);
-}
-.exq-fill-toggle-btn.exq-is-filled {
-  background: var(--color-surface-primary-container, #e0dfff);
-  color: var(--color-on-primary-container, #030064);
-}
-.excalidraw.theme--dark .exq-fill-toggle-btn.exq-is-filled {
-  background: rgba(168, 165, 255, 0.22);
-  color: #e0dfff;
+  transform: scale(0.94);
 }
 .exq-fill-btn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 0;
+  flex-shrink: 0;
 }
 .exq-fill-btn-icon svg {
   width: 1rem;
   height: 1rem;
   display: block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.exq-fill-toggle-btn.exq-swap-rotated .exq-fill-btn-icon svg {
+  transform: rotate(180deg);
+}
+
+/* Expanded Left Style Panel: native borderless surface bar + subtle shortcut hint (C-1) */
+.exq-fill-expanded-item {
+  width: 100%;
+}
+.exq-fill-toggle-btn.exq-fill-toggle-btn--expanded {
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  justify-content: flex-start;
+  gap: 6px;
+  border-radius: var(--border-radius-lg, 8px);
+  background: var(--button-bg, var(--color-surface-mid, #f5f5fa));
+  color: var(--text-primary-color, #1b1b1f);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-align: left;
+}
+.exq-fill-toggle-btn.exq-fill-toggle-btn--expanded:hover {
+  background: var(--button-hover-bg, #e8e6ff);
+  color: var(--color-on-primary-container, var(--text-primary-color, #1b1b1f));
+}
+.exq-fill-toggle-btn.exq-fill-toggle-btn--expanded:active {
+  transform: scale(0.985);
+}
+.exq-fill-toggle-btn--expanded .exq-fill-btn-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.exq-fill-btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exq-fill-shortcut {
+  margin-left: auto;
+  font-size: 10.5px;
+  opacity: 0.48;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exq-fill-btn-icon svg {
+    transition: none;
+  }
 }
 
 /* === Blackout / Redact Tool & Left Style Panel Integration (Option B) === */
@@ -50,6 +95,7 @@
 
 /* Option B: When blackout rectangle(s) are selected, curate native left panel to relevant controls */
 .sakutto-app-root.exq-redact-selected .App-menu__left .selected-shape-actions > div:has([data-openpopup="elementStroke"]),
+.sakutto-app-root.exq-redact-selected .App-menu__left .selected-shape-actions > .exq-fill-expanded-item,
 .sakutto-app-root.exq-redact-selected .App-menu__left .selected-shape-actions > fieldset:has([data-testid="fill-hachure"]),
 .sakutto-app-root.exq-redact-selected .App-menu__left .selected-shape-actions > fieldset:has([data-testid="strokeWidth-thin"]),
 .sakutto-app-root.exq-redact-selected .App-menu__left .selected-shape-actions > fieldset:has(input[name="stroke-width"]),
