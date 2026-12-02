@@ -32,6 +32,7 @@ import {
   syncRedactStyleIsolation,
   updateRedactElementsColor,
 } from './annotator/redactProcessor';
+import { FontLicenseModal } from './components/FontSettingsPanel';
 import type { PreferencesLiveState } from './components/PreferencesPanel';
 import { SakuttoMainMenu } from './components/SakuttoMainMenu';
 import { SakuttoRedactPanel } from './components/SakuttoRedactPanel';
@@ -106,6 +107,7 @@ export function App() {
 
   const [lang, setLang] = useState<AppLang>(initialBootstrap.lang);
   const [themeMode, setThemeMode] = useState<ThemeMode>(initialBootstrap.themeMode);
+  const [licenseModalOpen, setLicenseModalOpen] = useState(false);
   const [resetBackupMeta, setResetBackupMeta] = useState<CanvasBackupMetadata | null>(null);
   const [prefState, setPrefState] = useState<PreferencesLiveState>(() => ({
     boxSelectionMode: initialBootstrap.boxSelectionMode,
@@ -223,6 +225,14 @@ export function App() {
       prev.quickSaveMode === nextMode ? prev : { ...prev, quickSaveMode: nextMode },
     );
     scheduleSync();
+  }, []);
+
+  const handleOpenLicenseModal = useCallback(() => {
+    setLicenseModalOpen(true);
+  }, []);
+
+  const handleCloseLicenseModal = useCallback(() => {
+    setLicenseModalOpen(false);
   }, []);
 
   const applyRedactColor = useCallback((nextColor: string) => {
@@ -376,6 +386,7 @@ export function App() {
           resetBackupMeta={resetBackupMeta}
           onStylesPanelModeChange={handleStylesPanelModeChange}
           onQuickSaveModeChange={handleQuickSaveModeChange}
+          onOpenLicenseModal={handleOpenLicenseModal}
         />
       </Excalidraw>
       <SakuttoRedactPanel
@@ -384,6 +395,11 @@ export function App() {
         uiLayout={redactState.uiLayout}
         color={redactState.color}
         onColorChange={applyRedactColor}
+      />
+      <FontLicenseModal
+        lang={lang}
+        open={licenseModalOpen}
+        onClose={handleCloseLicenseModal}
       />
     </div>
   );

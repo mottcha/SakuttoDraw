@@ -25,7 +25,7 @@ import {
 } from '../excalidraw/fontsAdapter';
 import { syncFontPicker } from '../annotator/quickAnnotator/fontPicker';
 import { applyLanguage, applyPreferJpFont, runtime } from '../annotator/quickAnnotator/runtime';
-import { FontSettingsPanel } from '../components/FontSettingsPanel';
+import { FontLicenseModal, FontSettingsPanel } from '../components/FontSettingsPanel';
 import {
   DEFAULT_FONT_TOP_PICKS,
   loadInitialSceneData,
@@ -938,7 +938,7 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
       panel.querySelector(`[data-exq-font-slot="${slotId}"] .exq-font-slot-sub`)?.textContent;
 
     expect(getSub('hand-drawn')).toBe('Excalifont + SetoJP');
-    expect(getSub('normal')).toBe('Nunito + BIZ UDPGothic');
+    expect(getSub('normal')).toBe('BIZ UDPGothic Bold');
     expect(getSub('pop')).toBe('Lilita One + Mochiy Pop P One');
     expect(getSub('code')).toBe('SakuttoCode LG');
     expect(getSub('code-hand')).toBe('Comic Shanns (1:2) + SetoJP');
@@ -1033,5 +1033,90 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
     await act(async () => {
       root.unmount();
     });
+  });
+
+  it('keeps FontLicenseModal open on inner clicks or drag-release on backdrop, and closes on backdrop click or close button', async () => {
+    const rootShell = document.createElement('div');
+    rootShell.className = 'excalidraw';
+    const menuTrigger = document.createElement('button');
+    menuTrigger.type = 'button';
+    menuTrigger.className = 'main-menu-trigger';
+    const host = document.createElement('div');
+    rootShell.append(menuTrigger, host);
+    document.body.append(rootShell);
+
+    const updateScene = vi.fn();
+    const prevApi = runtime.api;
+    runtime.api = { updateScene } as unknown as typeof runtime.api;
+
+    const root = createRoot(host);
+    try {
+      const renderModal = async (open: boolean, onClose: () => void, onOpenLicenseModal: () => void) => {
+        await act(async () => {
+          root.render(
+            createElement(
+              'div',
+              null,
+              createElement(FontSettingsPanel, { lang: 'ja-JP', onOpenLicenseModal }),
+              createElement(FontLicenseModal, { lang: 'ja-JP', open, onClose }),
+            ),
+          );
+        });
+      };
+
+      let modalOpen = false;
+      const onClose = vi.fn(() => {
+        modalOpen = false;
+      });
+      const onOpen = vi.fn(() => {
+        modalOpen = true;
+      });
+
+      await renderModal(modalOpen, onClose, onOpen);
+      const openBtn = host.querySelector<HTMLButtonElement>('[data-exq-font-licenses-btn="1"]')!;
+      await act(async () => {
+        openBtn.click();
+      });
+      expect(updateScene).toHaveBeenCalledWith(
+        expect.objectContaining({ appState: { openMenu: null } }),
+      );
+      expect(onOpen).toHaveBeenCalledTimes(1);
+
+      await renderModal(modalOpen, onClose, onOpen);
+      const backdrop = document.querySelector<HTMLElement>('[data-exq-font-license-modal="1"]')!;
+      expect(backdrop).toBeTruthy();
+      expect(backdrop.getAttribute('data-prevent-outside-click')).toBe('true');
+
+      const authorText = backdrop.querySelector<HTMLElement>('.exq-font-license-author')!;
+      await act(async () => {
+        authorText.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+        authorText.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      });
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Dragging text from inside dialog and releasing on backdrop must not close modal
+      await act(async () => {
+        authorText.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+        backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      });
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Direct click on backdrop closes modal and returns focus to main-menu trigger
+      await act(async () => {
+        backdrop.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+        backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      });
+      expect(onClose).toHaveBeenCalledTimes(1);
+
+      await renderModal(modalOpen, onClose, onOpen);
+      expect(document.querySelector('[data-exq-font-license-modal="1"]')).toBeNull();
+      expect(document.activeElement).toBe(menuTrigger);
+
+      await act(async () => {
+        root.unmount();
+      });
+    } finally {
+      runtime.api = prevApi;
+    }
   });
 });
