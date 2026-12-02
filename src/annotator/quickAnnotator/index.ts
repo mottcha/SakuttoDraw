@@ -17,6 +17,7 @@ import {
   installFastLoadSaveInterceptor,
   installPrimaryToolRestoreGuard,
   installTextAutoResizeGuard,
+  installUiTextCopyGuard,
 } from './guards';
 import { installRedactDragController } from './redactDrag';
 import {
@@ -71,6 +72,7 @@ export function bootQuickAnnotator(
   const cleanupCtrlMultiSelect = installCtrlMultiSelectGuard();
   const cleanupFastLoadSave = installFastLoadSaveInterceptor();
   const cleanupPrimaryToolGuard = installPrimaryToolRestoreGuard();
+  const cleanupUiTextCopy = installUiTextCopyGuard();
   const cleanupRedactDrag = installRedactDragController();
   const unregisterSceneReplace = registerSceneReplaceHook(notifyRuntimeChange);
 
@@ -137,6 +139,7 @@ export function bootQuickAnnotator(
     cleanupCtrlMultiSelect();
     cleanupFastLoadSave();
     cleanupPrimaryToolGuard();
+    cleanupUiTextCopy();
     cleanupRedactDrag();
     unregisterSceneReplace();
     document.removeEventListener('click', onDocClick);
