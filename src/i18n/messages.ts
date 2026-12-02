@@ -2,10 +2,10 @@ import type { AppLang, CjkLang } from '../types/annotator';
 
 export const SUPPORTED_LANGS: ReadonlyArray<{ code: AppLang; nativeLabel: string }> = [
   { code: 'en', nativeLabel: 'English' },
-  { code: 'ja-JP', nativeLabel: '日本語' },
-  { code: 'zh-CN', nativeLabel: '简体中文' },
-  { code: 'zh-TW', nativeLabel: '繁體中文' },
-  { code: 'ko-KR', nativeLabel: '한국어' },
+  { code: 'ja-JP', nativeLabel: '日本語 (Japanese)' },
+  { code: 'zh-CN', nativeLabel: '简体中文 (Simplified Chinese)' },
+  { code: 'zh-TW', nativeLabel: '繁體中文 (Traditional Chinese)' },
+  { code: 'ko-KR', nativeLabel: '한국어 (Korean)' },
 ] as const;
 
 export interface MessageCatalog {
@@ -30,6 +30,7 @@ export interface MessageCatalog {
   saveProjectAs: string;
   saveImageAs: string;
   restorePreviousCanvas: string;
+  deletePreviousCanvasBackup: string;
   formatBackupMetaLabel: (timeStr: string, count?: number) => string;
   exportSettings: string;
   exportOnlySelected: string;
@@ -77,6 +78,10 @@ export interface MessageCatalog {
   prefQuickSaveTitle: string;
   prefQuickSaveDirect: string;
   prefQuickSaveDialog: string;
+  prefThemeTitle: string;
+  prefThemeLight: string;
+  prefThemeDark: string;
+  prefThemeSystem: string;
   languageLabel: string;
   fontSettings: string;
   prefPreferJpFont: string;
@@ -132,6 +137,7 @@ export interface MessageCatalog {
   toastCanvasRestored: string;
   toastCanvasRestoredWithSwap: string;
   toastNoPreviousCanvas: string;
+  toastBackupDeleted: string;
   toastPenColorChanged: string;
   toastBgChanged: string;
   toastSceneSaved: string;
@@ -166,6 +172,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveProjectAs: 'Save editable data...',
     saveImageAs: 'Save image as...',
     restorePreviousCanvas: 'Restore previous canvas',
+    deletePreviousCanvasBackup: 'Delete previous canvas backup',
     formatBackupMetaLabel: (timeStr, count = 0) =>
       `${timeStr} · ${count} ${count === 1 ? 'item' : 'items'}`,
     exportSettings: 'Export settings',
@@ -214,6 +221,10 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     prefQuickSaveTitle: 'Top-right save button',
     prefQuickSaveDirect: 'Save now',
     prefQuickSaveDialog: 'Choose location',
+    prefThemeTitle: 'Theme',
+    prefThemeLight: 'Light',
+    prefThemeDark: 'Dark',
+    prefThemeSystem: 'Auto',
     languageLabel: 'Language',
     fontSettings: 'Font settings',
     prefPreferJpFont: 'Preferred fonts',
@@ -276,6 +287,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastCanvasRestored: 'Previous canvas restored',
     toastCanvasRestoredWithSwap: 'Previous canvas restored (current canvas saved)',
     toastNoPreviousCanvas: 'No previous canvas to restore',
+    toastBackupDeleted: 'Previous canvas backup deleted',
     toastPenColorChanged: 'Pen color updated',
     toastBgChanged: 'Canvas background updated',
     toastSceneSaved: 'Scene saved',
@@ -308,6 +320,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveProjectAs: '編集データを保存...',
     saveImageAs: '名前を付けて画像を保存...',
     restorePreviousCanvas: '以前のキャンバスに戻す',
+    deletePreviousCanvasBackup: '以前のキャンバス履歴を削除',
     formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count}要素`,
     exportSettings: 'エクスポート設定',
     exportOnlySelected: '選択した図形のみ',
@@ -355,7 +368,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     prefQuickSaveTitle: '右上の保存ボタン',
     prefQuickSaveDirect: 'すぐ保存',
     prefQuickSaveDialog: '保存先を選ぶ',
-    languageLabel: '言語',
+    prefThemeTitle: 'テーマ',
+    prefThemeLight: 'ライト',
+    prefThemeDark: 'ダーク',
+    prefThemeSystem: '自動',
+    languageLabel: '言語 / Language',
     fontSettings: 'フォント設定',
     prefPreferJpFont: '優先フォント',
     preferJpOptionJa: '日本語',
@@ -417,6 +434,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastCanvasRestored: '以前のキャンバスを復元しました',
     toastCanvasRestoredWithSwap: '以前のキャンバスを復元しました（元の内容を記録）',
     toastNoPreviousCanvas: '復元できる以前のキャンバスがありません',
+    toastBackupDeleted: '以前のキャンバスの記録を削除しました',
     toastPenColorChanged: 'ペンの色を変更しました',
     toastBgChanged: 'キャンバスの背景を変更しました',
     toastSceneSaved: 'シーンを保存しました',
@@ -449,6 +467,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveProjectAs: '保存可编辑数据...',
     saveImageAs: '将图片另存为...',
     restorePreviousCanvas: '恢复之前的画布',
+    deletePreviousCanvasBackup: '删除之前的画布备份',
     formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count} 个元素`,
     exportSettings: '导出设置',
     exportOnlySelected: '仅导出选中项',
@@ -496,7 +515,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     prefQuickSaveTitle: '右上角保存按钮',
     prefQuickSaveDirect: '立即保存',
     prefQuickSaveDialog: '选择保存位置',
-    languageLabel: '语言',
+    prefThemeTitle: '主题',
+    prefThemeLight: '浅色',
+    prefThemeDark: '深色',
+    prefThemeSystem: '自动',
+    languageLabel: '语言 / Language',
     fontSettings: '字体设置',
     prefPreferJpFont: '优先字体',
     preferJpOptionJa: '日语',
@@ -558,6 +581,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastCanvasRestored: '已恢复之前的画布',
     toastCanvasRestoredWithSwap: '已恢复之前的画布（原内容已备份）',
     toastNoPreviousCanvas: '没有可恢复的画布记录',
+    toastBackupDeleted: '已删除之前的画布备份',
     toastPenColorChanged: '已更改画笔颜色',
     toastBgChanged: '已更改画布背景',
     toastSceneSaved: '已保存场景文件',
@@ -590,6 +614,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveProjectAs: '儲存可編輯資料...',
     saveImageAs: '另存圖片...',
     restorePreviousCanvas: '還原先前的畫布',
+    deletePreviousCanvasBackup: '刪除先前的畫布備份',
     formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count} 個元素`,
     exportSettings: '匯出設定',
     exportOnlySelected: '僅匯出選取項目',
@@ -637,7 +662,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     prefQuickSaveTitle: '右上角儲存按鈕',
     prefQuickSaveDirect: '立即儲存',
     prefQuickSaveDialog: '選擇儲存位置',
-    languageLabel: '語言',
+    prefThemeTitle: '主題',
+    prefThemeLight: '淺色',
+    prefThemeDark: '深色',
+    prefThemeSystem: '自動',
+    languageLabel: '語言 / Language',
     fontSettings: '字型設定',
     prefPreferJpFont: '優先字型',
     preferJpOptionJa: '日文',
@@ -699,6 +728,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastCanvasRestored: '已還原先前的畫布',
     toastCanvasRestoredWithSwap: '已還原先前的畫布（原內容已備份）',
     toastNoPreviousCanvas: '沒有可還原的畫布記錄',
+    toastBackupDeleted: '已刪除先前的畫布備份',
     toastPenColorChanged: '已變更畫筆顏色',
     toastBgChanged: '已變更畫布背景',
     toastSceneSaved: '已儲存場景檔案',
@@ -731,6 +761,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     saveProjectAs: '편집 데이터 저장...',
     saveImageAs: '다른 이름으로 이미지 저장...',
     restorePreviousCanvas: '이전 캔버스로 복원',
+    deletePreviousCanvasBackup: '이전 캔버스 백업 삭제',
     formatBackupMetaLabel: (timeStr, count = 0) => `${timeStr} · ${count}개 요소`,
     exportSettings: '내보내기 설정',
     exportOnlySelected: '선택한 도형만',
@@ -778,7 +809,11 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     prefQuickSaveTitle: '오른쪽 상단 저장 버튼',
     prefQuickSaveDirect: '바로 저장',
     prefQuickSaveDialog: '저장 위치 선택',
-    languageLabel: '언어',
+    prefThemeTitle: '테마',
+    prefThemeLight: '라이트',
+    prefThemeDark: '다크',
+    prefThemeSystem: '자동',
+    languageLabel: '언어 / Language',
     fontSettings: '글꼴 설정',
     prefPreferJpFont: '우선 글꼴',
     preferJpOptionJa: '일본어',
@@ -840,6 +875,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toastCanvasRestored: '이전 캔버스를 복원했습니다',
     toastCanvasRestoredWithSwap: '이전 캔버스를 복원했습니다 (기존 내용 기록됨)',
     toastNoPreviousCanvas: '복원할 이전 캔버스가 없습니다',
+    toastBackupDeleted: '이전 캔버스 백업을 삭제했습니다',
     toastPenColorChanged: '펜 색상을 변경했습니다',
     toastBgChanged: '캔버스 배경을 변경했습니다',
     toastSceneSaved: '장면 파일을 저장했습니다',
@@ -897,6 +933,17 @@ export function formatBackupTimestamp(
   }
   const md = `${d.getMonth() + 1}/${d.getDate()} ${hhmm}`;
   return sameYear ? md : `${d.getFullYear()}/${md}`;
+}
+
+export function formatBuildTimestamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}/${mm}/${dd} ${hh}:${min}`;
 }
 
 export function getMessages(lang: AppLang): MessageCatalog {

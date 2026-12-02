@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   detectBrowserLang,
   formatBackupTimestamp,
+  formatBuildTimestamp,
   getMessages,
   normalizeAppLang,
   SUPPORTED_LANGS,
@@ -76,6 +77,13 @@ describe('i18n (en, ja-JP, zh-CN, zh-TW, ko-KR)', () => {
     expect(formatBackupTimestamp(sameDay, 'ja-JP', now)).toBe('09:05');
     expect(formatBackupTimestamp(otherDay, 'ja-JP', now)).toBe('11/28 15:42');
     expect(formatBackupTimestamp(otherYear, 'en', now)).toBe('2025/12/31 23:59');
+
+    expect(SUPPORTED_LANGS.find((l) => l.code === 'ja-JP')?.nativeLabel).toBe('日本語 (Japanese)');
+    expect(SUPPORTED_LANGS.find((l) => l.code === 'ko-KR')?.nativeLabel).toBe('한국어 (Korean)');
+    expect(formatBuildTimestamp('2026-12-03T00:57:10+09:00')).toMatch(
+      /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/,
+    );
+    expect(formatBuildTimestamp('invalid-date')).toBe('invalid-date');
   });
 
   it('has zero unused MessageCatalog keys across non-test src/ files', () => {

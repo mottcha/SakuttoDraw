@@ -119,6 +119,24 @@ export async function clearResetBackupAfterOptOut(): Promise<void> {
   }
 }
 
+export async function runDeletePreviousCanvasBackup(
+  triggerBtn?: HTMLButtonElement | null,
+): Promise<boolean> {
+  return withBusyLock(
+    triggerBtn,
+    async () => {
+      setResetBackupMeta(null);
+      await awaitPendingBackupTasks();
+      const cleared = await clearCanvasBackup();
+      if (cleared) {
+        showToast(getMessages(runtime.prefs.lang).toastBackupDeleted);
+      }
+      return cleared;
+    },
+    false,
+  );
+}
+
 export function getCurrentCanvasBg(
   storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): string {

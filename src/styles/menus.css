@@ -432,32 +432,37 @@
   display: flex;
 }
 
-/* Language dropdown inside MainMenu */
-.exq-main-lang-item {
-  height: auto !important;
-  padding: 4px 8px 6px !important;
+/* Restore previous canvas two-line MainMenu item + delete button */
+.excalidraw .dropdown-menu .dropdown-menu-item-custom.exq-main-restore-item {
+  margin-top: 0;
+  padding: 0;
+  height: auto;
+  display: block;
 }
-.exq-main-lang-select {
+.exq-main-restore-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   width: 100%;
 }
-
-/* Restore previous canvas two-line MainMenu item */
-.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] {
+.excalidraw .dropdown-menu .dropdown-menu-item.exq-main-restore-btn {
+  flex: 1 1 auto;
+  min-width: 0;
   height: auto;
   min-height: 2.25rem;
-  padding: 6px 0.5rem;
+  padding: 6px 4px 6px 0.5rem;
   align-items: flex-start;
 }
-.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] .dropdown-menu-item__icon {
+.excalidraw .dropdown-menu .dropdown-menu-item.exq-main-restore-btn .dropdown-menu-item__icon {
   margin-top: 2px;
   flex-shrink: 0;
 }
-.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] .dropdown-menu-item__text {
+.excalidraw .dropdown-menu .dropdown-menu-item.exq-main-restore-btn .dropdown-menu-item__text {
   min-width: 0;
   flex: 1 1 auto;
   line-height: 1.25;
 }
-.excalidraw .dropdown-menu .dropdown-menu-item[data-exq-main-action="restore-previous-canvas"] .dropdown-menu-item__text > span {
+.excalidraw .dropdown-menu .dropdown-menu-item.exq-main-restore-btn .dropdown-menu-item__text > span {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -476,6 +481,89 @@
 .exq-main-restore-meta {
   font-size: 11px;
   color: var(--exq-text-secondary);
+}
+.exq-main-restore-delete-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--exq-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.exq-main-restore-delete-btn:hover {
+  background: rgba(217, 45, 32, 0.1);
+  color: #d92d20;
+}
+.excalidraw.theme--dark .exq-main-restore-delete-btn:hover {
+  background: rgba(255, 123, 114, 0.16);
+  color: #ff7b72;
+}
+.exq-main-restore-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* MainMenu bottom version footer (Pattern A: minimal 1-row left/right) */
+.excalidraw .dropdown-menu .dropdown-menu-item-custom.exq-main-version-item {
+  margin-top: 4px;
+  padding: 0;
+  height: auto;
+  display: block;
+}
+.exq-main-version-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 2px;
+  border-top: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.09));
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--exq-text-secondary);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.exq-main-version-hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 500;
+}
+.exq-main-version-date {
+  white-space: nowrap;
+}
+
+/* Language selector & separator inside Preferences panel */
+.exq-pref-lang-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.exq-pref-lang-icon {
+  position: absolute;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--exq-text-secondary);
+  pointer-events: none;
+}
+.excalidraw .exq-pref-lang-select {
+  width: 100%;
+  min-height: 32px;
+  padding-left: 30px;
+  font-size: 12px;
+}
+.exq-pref-sep {
+  height: 1px;
+  background: var(--default-border-color, rgba(128, 128, 148, 0.18));
+  margin: 1px 0;
 }
 
 /* Preferences, Custom Settings & Font Settings submenu layout */

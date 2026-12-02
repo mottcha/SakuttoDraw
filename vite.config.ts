@@ -1,7 +1,34 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function readGitMetadata(): { commitHash: string; commitDate: string } {
+  let commitHash = 'dev';
+  let commitDate = new Date().toISOString();
+  try {
+    const hash = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (hash) commitHash = hash;
+  } catch {
+    // Fallback when git metadata is unavailable
+  }
+  try {
+    const date = execFileSync('git', ['log', '-1', '--format=%cI'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (date) commitDate = date;
+  } catch {
+    // Fallback to build timestamp
+  }
+  return { commitHash, commitDate };
+}
+
+const gitMeta = readGitMetadata();
 
 const LOCAL_ASSET_BASE_EXPR =
   '(typeof window!=="undefined"&&window.location?new URL("./",window.location.href).toString():"http://localhost/")';
@@ -105,6 +132,8 @@ export default defineConfig({
   base: './',
   define: {
     'process.env.IS_PREACT': JSON.stringify('false'),
+    __APP_COMMIT_HASH__: JSON.stringify(gitMeta.commitHash),
+    __APP_COMMIT_DATE__: JSON.stringify(gitMeta.commitDate),
   },
   optimizeDeps: {
     esbuildOptions: {
