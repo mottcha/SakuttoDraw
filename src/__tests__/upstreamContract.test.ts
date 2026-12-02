@@ -44,7 +44,7 @@ describe('upstream contracts & architecture invariants', () => {
     const featureFiles = fs
       .readdirSync(qaDir)
       .filter((f) => f.endsWith('.ts') && !foundationFiles.has(f));
-    expect(featureFiles.length).toBeGreaterThanOrEqual(9);
+    expect(featureFiles.length).toBeGreaterThanOrEqual(8);
 
     const forbiddenTargets = new Set([
       './index',

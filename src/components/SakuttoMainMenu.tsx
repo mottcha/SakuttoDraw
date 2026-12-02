@@ -8,6 +8,7 @@ import type {
 } from '../types/annotator';
 import {
   runDirectDiskSave,
+  runInstantExport,
   runRestorePreviousCanvas,
 } from '../annotator/quickAnnotator/actions';
 import { applyLanguage } from '../annotator/quickAnnotator/runtime';
@@ -15,6 +16,7 @@ import { formatBackupTimestamp, getMessages, SUPPORTED_LANGS } from '../i18n/mes
 import { CustomSettingsVisualPanel } from './CustomSettingsPanel';
 import { FontSettingsPanel } from './FontSettingsPanel';
 import { Icon } from './Icon';
+import { MainMenuExportSettings } from './MainMenuExportSettings';
 import {
   type PreferencesLiveState,
   PreferencesVisualPanel,
@@ -71,7 +73,30 @@ export function SakuttoMainMenu({
       >
         {t.saveProjectAs}
       </MainMenu.Item>
-      <MainMenu.DefaultItems.SaveAsImage />
+      <MainMenu.Separator />
+      <MainMenu.Item
+        icon={<Icon name="imgSave" size={16} strokeWidth={1.5} />}
+        className="exq-main-export-action"
+        data-exq-main-action="png"
+        onSelect={() => {
+          void runInstantExport('save', null, { showSaveDialog: true });
+        }}
+      >
+        {t.saveImageAs}
+      </MainMenu.Item>
+      <MainMenu.Item
+        icon={<Icon name="copy" size={16} strokeWidth={1.5} />}
+        className="exq-main-export-action"
+        data-exq-main-action="copy"
+        onSelect={() => {
+          void runInstantExport('copy');
+        }}
+      >
+        {t.copyToClipboard}
+      </MainMenu.Item>
+      <MainMenu.ItemCustom className="exq-main-export-item">
+        <MainMenuExportSettings lang={lang} />
+      </MainMenu.ItemCustom>
       <MainMenu.Separator />
       <MainMenu.DefaultItems.Preferences>
         <PreferencesVisualPanel

@@ -63,7 +63,9 @@ vi.mock('@excalidraw/excalidraw', async (importOriginal) => {
 });
 
 import * as actions from '../annotator/quickAnnotator/actions';
+import { applyLanguage, runtime } from '../annotator/quickAnnotator/runtime';
 import { SakuttoMainMenu } from '../components/SakuttoMainMenu';
+import { loadPrefs } from '../services/storageBridge';
 import { resetDomAndRuntime } from './testHelpers';
 
 describe('SakuttoMainMenu restore previous canvas item', () => {
@@ -162,6 +164,172 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
       expect(restoreBtn?.querySelector('.exq-main-restore-meta')?.textContent).toBe(
         `${expectedMd} · 3要素`,
       );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  });
+
+  it('renders localized export actions and triggers runInstantExport with expected arguments', async () => {
+    const runExportSpy = vi
+      .spyOn(actions, 'runInstantExport')
+      .mockResolvedValue({ ok: true, mode: 'save', format: 'png' });
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => {
+        root.render(createElement(SakuttoMainMenu, { ...baseProps, resetBackupMeta: null }));
+      });
+
+      const saveBtn = host.querySelector<HTMLButtonElement>('[data-exq-main-action="png"]');
+      const copyBtn = host.querySelector<HTMLButtonElement>('[data-exq-main-action="copy"]');
+      expect(saveBtn?.textContent).toBe('名前を付けて画像を保存...');
+      expect(copyBtn?.textContent).toBe('クリップボードにコピー');
+      expect(host.querySelector('[data-testid="image-export-button"]')).toBeNull();
+
+      await act(async () => {
+        saveBtn?.click();
+      });
+      expect(runExportSpy).toHaveBeenCalledWith('save', null, { showSaveDialog: true });
+
+      await act(async () => {
+        copyBtn?.click();
+      });
+      expect(runExportSpy).toHaveBeenCalledWith('copy');
+
+      await act(async () => {
+        root.render(
+          createElement(SakuttoMainMenu, { ...baseProps, lang: 'en', resetBackupMeta: null }),
+        );
+      });
+      expect(host.querySelector('[data-exq-main-action="png"]')?.textContent).toBe('Save image as...');
+      expect(host.querySelector('[data-exq-main-action="copy"]')?.textContent).toBe('Copy to clipboard');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  });
+
+  it('renders screenshot/whiteboard presets, format switcher, collapsible advanced settings, and persists open state across remounts', async () => {
+    applyLanguage('ja-JP');
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    let root = createRoot(host);
+    try {
+      await act(async () => {
+        root.render(createElement(SakuttoMainMenu, { ...baseProps, resetBackupMeta: null }));
+      });
+
+      const accRoot = host.querySelector<HTMLElement>('[data-exq-export-settings="1"]')!;
+      const accToggle = host.querySelector<HTMLButtonElement>('[data-exq-exp-acc-toggle="1"]')!;
+      const ssBtn = host.querySelector<HTMLButtonElement>('[data-exq-exp-preset="screenshot"]')!;
+      const wbBtn = host.querySelector<HTMLButtonElement>('[data-exq-exp-preset="whiteboard"]')!;
+      const summaryEl = host.querySelector<HTMLElement>('[data-exq-exp-summary="1"]')!;
+      const advRoot = host.querySelector<HTMLElement>('[data-exq-exp-adv="1"]')!;
+      const advToggle = host.querySelector<HTMLButtonElement>('[data-exq-exp-adv-toggle="1"]')!;
+      const bgSwitch = host.querySelector<HTMLButtonElement>('[data-exq-exp-opt="background"]')!;
+      const padSwitch = host.querySelector<HTMLButtonElement>('[data-exq-exp-opt="padding"]')!;
+      const darkSwitch = host.querySelector<HTMLButtonElement>('[data-exq-exp-opt="darkMode"]')!;
+      const svgBtn = host.querySelector<HTMLButtonElement>('[data-exq-format="svg"]')!;
+
+      expect(host.querySelector('[data-exq-scale]')).toBeNull();
+      expect(accRoot.classList.contains('exq-acc-open')).toBe(false);
+      expect(accToggle.getAttribute('aria-expanded')).toBe('false');
+      expect(ssBtn.textContent).toBe('スクショ');
+      expect(wbBtn.textContent).toBe('図解');
+      expect(ssBtn.classList.contains('exq-active')).toBe(true);
+      expect(ssBtn.getAttribute('aria-checked')).toBe('true');
+      expect(wbBtn.classList.contains('exq-active')).toBe(false);
+      expect(summaryEl.getAttribute('aria-label')).toBe('背景透過・余白なし');
+      expect(summaryEl.classList.contains('exq-exp-stage--transparent')).toBe(true);
+      expect(summaryEl.classList.contains('exq-exp-stage--tight')).toBe(true);
+      expect(summaryEl.classList.contains('exq-exp-stage--dark')).toBe(false);
+      expect(summaryEl.querySelector('.exq-exp-stage-badge')?.classList.contains('exq-visible')).toBe(false);
+      expect(advRoot.classList.contains('exq-open')).toBe(false);
+      expect(advToggle.getAttribute('aria-expanded')).toBe('false');
+
+      // Transparent background switch is ON by default (background: false) and padding is OFF
+      expect(bgSwitch.classList.contains('exq-on')).toBe(true);
+      expect(bgSwitch.getAttribute('aria-checked')).toBe('true');
+      expect(padSwitch.classList.contains('exq-on')).toBe(false);
+      expect(bgSwitch.getAttribute('role')).toBe('switch');
+      expect(bgSwitch.getAttribute('aria-label')).toBe('背景の透明化');
+      expect(padSwitch.getAttribute('aria-label')).toBe('余白を追加');
+
+      // Open main accordion & switch to Whiteboard preset
+      await act(async () => {
+        accToggle.click();
+        wbBtn.click();
+      });
+      expect(accRoot.classList.contains('exq-acc-open')).toBe(true);
+      expect(accToggle.getAttribute('aria-expanded')).toBe('true');
+      expect(runtime.prefs.exportOpts.background).toBe(true);
+      expect(runtime.prefs.exportOpts.padding).toBe(true);
+      expect(wbBtn.classList.contains('exq-active')).toBe(true);
+      expect(ssBtn.classList.contains('exq-active')).toBe(false);
+      expect(bgSwitch.classList.contains('exq-on')).toBe(false);
+      expect(padSwitch.classList.contains('exq-on')).toBe(true);
+      expect(summaryEl.getAttribute('aria-label')).toBe('背景あり・余白あり');
+      expect(summaryEl.classList.contains('exq-exp-stage--transparent')).toBe(false);
+      expect(summaryEl.classList.contains('exq-exp-stage--tight')).toBe(false);
+
+      // Open advanced settings and customize padding -> transitions to custom
+      await act(async () => {
+        advToggle.click();
+        padSwitch.click();
+      });
+      expect(advRoot.classList.contains('exq-open')).toBe(true);
+      expect(advToggle.getAttribute('aria-expanded')).toBe('true');
+      expect(runtime.prefs.exportOpts.padding).toBe(false);
+      expect(ssBtn.classList.contains('exq-active')).toBe(false);
+      expect(wbBtn.classList.contains('exq-active')).toBe(false);
+      expect(summaryEl.getAttribute('aria-label')).toBe('カスタム設定');
+      expect(summaryEl.classList.contains('exq-exp-stage--transparent')).toBe(false);
+      expect(summaryEl.classList.contains('exq-exp-stage--tight')).toBe(true);
+      expect(summaryEl.querySelector('.exq-exp-stage-badge')?.classList.contains('exq-visible')).toBe(true);
+      expect(summaryEl.querySelector('.exq-exp-stage-badge')?.textContent).toBe('カスタム設定');
+
+      // Enable dark mode & switch format to SVG
+      await act(async () => {
+        darkSwitch.click();
+        svgBtn.click();
+      });
+      expect(summaryEl.getAttribute('aria-label')).toBe('カスタム設定・ダーク');
+      expect(summaryEl.classList.contains('exq-exp-stage--dark')).toBe(true);
+      expect(summaryEl.querySelector('.exq-exp-stage-badge')?.textContent).toBe('カスタム設定・ダーク');
+      expect(loadPrefs(localStorage).exportOpts.format).toBe('svg');
+      expect(loadPrefs(localStorage).exportOpts.darkMode).toBe(true);
+
+      // Language switch updates localized labels & visual stage summary
+      await act(async () => {
+        root.render(
+          createElement(SakuttoMainMenu, { ...baseProps, lang: 'en', resetBackupMeta: null }),
+        );
+      });
+      expect(host.querySelector('[data-exq-exp-preset="screenshot"]')?.textContent).toBe('Screenshot');
+      expect(host.querySelector('[data-exq-exp-preset="whiteboard"]')?.textContent).toBe('Canvas');
+      expect(host.querySelector('[data-exq-exp-summary="1"]')?.getAttribute('aria-label')).toBe(
+        'Custom settings · Dark',
+      );
+      expect(host.querySelector('.exq-exp-stage-badge')?.textContent).toBe('Custom settings · Dark');
+
+      // Unmount and remount (simulating menu close & reopen) preserves accordion open states
+      await act(async () => {
+        root.unmount();
+      });
+      root = createRoot(host);
+      await act(async () => {
+        root.render(
+          createElement(SakuttoMainMenu, { ...baseProps, lang: 'en', resetBackupMeta: null }),
+        );
+      });
+      expect(host.querySelector('[data-exq-export-settings="1"]')?.classList.contains('exq-acc-open')).toBe(true);
+      expect(host.querySelector('[data-exq-exp-adv="1"]')?.classList.contains('exq-open')).toBe(true);
     } finally {
       await act(async () => {
         root.unmount();

@@ -30,11 +30,6 @@
   display: none !important;
 }
 
-/* Main hamburger menu: keep native SaveAsImage item as DOM insertion anchor, visually hidden */
-.dropdown-menu-container [data-testid="image-export-button"] {
-  display: none !important;
-}
-
 /* Extra tools menu (desktop & mobile): keep only T3 bar, Image, Frame, Laser, Drawing Assist */
 .dropdown-menu-container:has([data-testid="toolbar-image"], [data-testid="toolbar-laser"]) > [data-testid="toolbar-lasso"],
 .dropdown-menu-container:has([data-testid="toolbar-image"], [data-testid="toolbar-laser"]) > [data-testid="toolbar-stickynote"],
