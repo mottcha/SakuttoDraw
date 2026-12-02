@@ -59,6 +59,10 @@
   min-width: 276px !important;
 }
 
+.excalidraw .dropdown-menu .dropdown-menu-item-custom {
+  isolation: isolate;
+}
+
 .excalidraw .dropdown-menu .dropdown-menu-item-custom.exq-main-export-item {
   margin-top: 0;
   padding: 0;
@@ -164,6 +168,7 @@
 }
 .exq-exp-preset-seg {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 2px;
@@ -219,6 +224,7 @@
 
 .exq-exp-stage {
   position: relative;
+  isolation: isolate;
   height: 74px;
   border-radius: 7px;
   overflow: hidden;
