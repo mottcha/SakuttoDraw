@@ -962,6 +962,9 @@
   border: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.09));
   box-shadow: var(--shadow-island, 0 8px 28px rgba(0, 0, 0, 0.24));
   color: var(--text-primary-color, #1b1b1f);
+  user-select: text;
+  cursor: auto;
+  outline: none;
 }
 .exq-font-license-dialog-head {
   display: flex;

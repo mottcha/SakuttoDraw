@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppLang, CjkLang } from '../types/annotator';
 import { cjkFontManifest, formatBytesToMB } from '../annotator/cjkFontManager';
 import { applyCodeLigatures, applyPreferJpFont, runtime } from '../annotator/quickAnnotator/runtime';
+import { EXCALIDRAW_SELECTORS } from '../excalidraw/domContract';
 import { getMessages, type MessageCatalog } from '../i18n/messages';
 import { resolvePreferJpFont } from '../services/storageBridge';
 import { Icon } from './Icon';
@@ -42,7 +43,7 @@ const FONT_SLOT_DEFS: readonly FontSlotDef[] = [
     packWhenJp: 'jaStandard',
     renderIcon: () => <span className="exq-font-slot-glyph">A</span>,
     getLabel: (t) => t.fontLabelNormal,
-    getSubtitle: (preferJp) => (preferJp ? 'Nunito + BIZ UDPGothic' : 'Nunito'),
+    getSubtitle: (preferJp) => (preferJp ? 'BIZ UDPGothic Bold' : 'Nunito'),
   },
   {
     id: 'pop',
@@ -149,45 +150,52 @@ const FONT_CREDITS: readonly FontCreditEntry[] = [
 const FOCUSABLE_SELECTOR =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-export function FontSettingsPanel({ lang }: { lang: AppLang }) {
-  useRuntimeChangeTick();
-  const cjkState = useCjkFontCacheState();
-  const [otherCjkOpen, setOtherCjkOpen] = useState(false);
-  const [licenseModalOpen, setLicenseModalOpen] = useState(false);
-  const licenseBtnRef = useRef<HTMLButtonElement | null>(null);
+/**
+ * Standalone font license and attribution modal rendered outside Excalidraw's MainMenu tree.
+ */
+export function FontLicenseModal({
+  lang,
+  open,
+  onClose,
+  returnFocusRef,
+}: {
+  lang: AppLang;
+  open: boolean;
+  onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
+}) {
   const licenseCloseRef = useRef<HTMLButtonElement | null>(null);
   const licenseDialogRef = useRef<HTMLDivElement | null>(null);
   const wasModalOpenRef = useRef(false);
+  const pointerDownOnBackdropRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const licenseTitleId = useId();
 
-  useMainMenuSubmenuDismiss();
-
   useEffect(() => {
-    let cancelled = false;
-    refreshCjkCacheStatuses(() => cancelled);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (licenseModalOpen) {
+    if (open) {
       wasModalOpenRef.current = true;
       licenseCloseRef.current?.focus();
     } else if (wasModalOpenRef.current) {
       wasModalOpenRef.current = false;
-      licenseBtnRef.current?.focus();
+      pointerDownOnBackdropRef.current = false;
+      const returnTarget = returnFocusRef?.current;
+      if (returnTarget?.isConnected) {
+        returnTarget.focus();
+      } else if (typeof document !== 'undefined') {
+        document.querySelector<HTMLElement>(EXCALIDRAW_SELECTORS.mainMenuTrigger)?.focus();
+      }
     }
-  }, [licenseModalOpen]);
+  }, [open, returnFocusRef]);
 
   useEffect(() => {
-    if (!licenseModalOpen || typeof window === 'undefined') return;
+    if (!open || typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation?.();
-        setLicenseModalOpen(false);
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab') {
@@ -213,7 +221,109 @@ export function FontSettingsPanel({ lang }: { lang: AppLang }) {
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [licenseModalOpen]);
+  }, [open]);
+
+  if (!open) return null;
+  const portalTarget = getExcalidrawPortalTarget();
+  if (!portalTarget) return null;
+
+  const t = getMessages(lang);
+
+  return createPortal(
+    <div
+      className="exq-font-license-backdrop"
+      data-exq-font-license-modal="1"
+      data-prevent-outside-click="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={licenseTitleId}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        pointerDownOnBackdropRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        const startedOnBackdrop = pointerDownOnBackdropRef.current;
+        pointerDownOnBackdropRef.current = false;
+        if (startedOnBackdrop && e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        ref={licenseDialogRef}
+        className="exq-font-license-dialog"
+        tabIndex={-1}
+        onPointerDown={(e) => {
+          pointerDownOnBackdropRef.current = false;
+          e.stopPropagation();
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="exq-font-license-dialog-head">
+          <h2 id={licenseTitleId} className="exq-font-license-dialog-title">
+            <Icon name="info" size={14} strokeWidth={2} />
+            <span>{t.fontLicensesButton}</span>
+          </h2>
+          <button
+            ref={licenseCloseRef}
+            type="button"
+            className="exq-pref-close-btn"
+            data-exq-font-licenses-close="1"
+            aria-label={t.closeLabel}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onClose();
+            }}
+          >
+            <Icon name="close" size={13} strokeWidth={2.2} />
+          </button>
+        </div>
+        <div className="exq-font-license-list">
+          {FONT_CREDITS.map((credit) => (
+            <div key={credit.name} className="exq-font-license-item">
+              <div className="exq-font-license-row-top">
+                <span className="exq-font-license-name">{credit.name}</span>
+                <span className="exq-font-license-badge">{credit.license}</span>
+              </div>
+              <div className="exq-font-license-row-sub">
+                <span className="exq-font-license-author">
+                  {t.fontLicenseAuthorPrefix}: {credit.author}
+                </span>
+                <span className="exq-font-license-usage">{credit.getUsage(t)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>,
+    portalTarget,
+  );
+}
+
+export function FontSettingsPanel({
+  lang,
+  onOpenLicenseModal,
+}: {
+  lang: AppLang;
+  onOpenLicenseModal?: () => void;
+}) {
+  useRuntimeChangeTick();
+  const cjkState = useCjkFontCacheState();
+  const [otherCjkOpen, setOtherCjkOpen] = useState(false);
+  const [localLicenseModalOpen, setLocalLicenseModalOpen] = useState(false);
+  const licenseBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useMainMenuSubmenuDismiss();
+
+  useEffect(() => {
+    let cancelled = false;
+    refreshCjkCacheStatuses(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const t = getMessages(lang);
   const preferJpActive = resolvePreferJpFont({
@@ -270,8 +380,6 @@ export function FontSettingsPanel({ lang }: { lang: AppLang }) {
       </button>
     );
   };
-
-  const portalTarget = getExcalidrawPortalTarget();
 
   return (
     <>
@@ -445,7 +553,12 @@ export function FontSettingsPanel({ lang }: { lang: AppLang }) {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            setLicenseModalOpen(true);
+            if (onOpenLicenseModal) {
+              closeExcalidrawMainMenu();
+              onOpenLicenseModal();
+            } else {
+              setLocalLicenseModalOpen(true);
+            }
           }}
         >
           <span className="exq-font-license-footer-left">
@@ -456,69 +569,14 @@ export function FontSettingsPanel({ lang }: { lang: AppLang }) {
         </button>
       </div>
 
-      {licenseModalOpen &&
-        portalTarget &&
-        createPortal(
-          <div
-            className="exq-font-license-backdrop"
-            data-exq-font-license-modal="1"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={licenseTitleId}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (e.target === e.currentTarget) {
-                setLicenseModalOpen(false);
-              }
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <div
-              ref={licenseDialogRef}
-              className="exq-font-license-dialog"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <div className="exq-font-license-dialog-head">
-                <h2 id={licenseTitleId} className="exq-font-license-dialog-title">
-                  <Icon name="info" size={14} strokeWidth={2} />
-                  <span>{t.fontLicensesButton}</span>
-                </h2>
-                <button
-                  ref={licenseCloseRef}
-                  type="button"
-                  className="exq-pref-close-btn"
-                  data-exq-font-licenses-close="1"
-                  aria-label={t.closeLabel}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setLicenseModalOpen(false);
-                  }}
-                >
-                  <Icon name="close" size={13} strokeWidth={2.2} />
-                </button>
-              </div>
-              <div className="exq-font-license-list">
-                {FONT_CREDITS.map((credit) => (
-                  <div key={credit.name} className="exq-font-license-item">
-                    <div className="exq-font-license-row-top">
-                      <span className="exq-font-license-name">{credit.name}</span>
-                      <span className="exq-font-license-badge">{credit.license}</span>
-                    </div>
-                    <div className="exq-font-license-row-sub">
-                      <span className="exq-font-license-author">
-                        {t.fontLicenseAuthorPrefix}: {credit.author}
-                      </span>
-                      <span className="exq-font-license-usage">{credit.getUsage(t)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>,
-          portalTarget,
-        )}
+      {!onOpenLicenseModal && (
+        <FontLicenseModal
+          lang={lang}
+          open={localLicenseModalOpen}
+          onClose={() => setLocalLicenseModalOpen(false)}
+          returnFocusRef={licenseBtnRef}
+        />
+      )}
     </>
   );
 }

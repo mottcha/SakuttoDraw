@@ -29,6 +29,7 @@ export interface SakuttoMainMenuProps {
   resetBackupMeta: CanvasBackupMetadata | null;
   onStylesPanelModeChange: (mode: StylesPanelPref) => void;
   onQuickSaveModeChange: (mode: QuickSaveModePref) => void;
+  onOpenLicenseModal?: () => void;
 }
 
 export function SakuttoMainMenu({
@@ -38,6 +39,7 @@ export function SakuttoMainMenu({
   resetBackupMeta,
   onStylesPanelModeChange,
   onQuickSaveModeChange,
+  onOpenLicenseModal,
 }: SakuttoMainMenuProps) {
   const t = getMessages(lang);
   const restoreMetaText = resetBackupMeta
@@ -125,7 +127,7 @@ export function SakuttoMainMenu({
           {t.fontSettings}
         </MainMenu.Sub.Trigger>
         <MainMenu.Sub.Content className="exq-font-settings-submenu">
-          <FontSettingsPanel lang={lang} />
+          <FontSettingsPanel lang={lang} onOpenLicenseModal={onOpenLicenseModal} />
         </MainMenu.Sub.Content>
       </MainMenu.Sub>
       <MainMenu.DefaultItems.ToggleTheme
