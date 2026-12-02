@@ -59,6 +59,12 @@
   min-width: 276px !important;
 }
 
+.excalidraw .dropdown-menu .dropdown-menu-item-custom.exq-main-export-item {
+  margin-top: 0;
+  padding: 0;
+  display: block;
+}
+
 .exq-extra-options-root,
 .exq-main-export-root {
   display: flex;

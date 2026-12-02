@@ -20,7 +20,6 @@ export const EXCALIDRAW_TESTIDS = {
   image: 'toolbar-image',
   frame: 'toolbar-frame',
   laser: 'toolbar-laser',
-  imageExport: 'image-export-button',
   loadButton: 'load-button',
 } as const;
 
@@ -110,7 +109,6 @@ export const EXCALIDRAW_SELECTORS = {
   mobileToolbar: '.App-toolbar .mobile-toolbar',
   extraToolsTrigger: '.App-toolbar__extra-tools-trigger',
   topRightContainer: '.layer-ui__wrapper__top-right, .excalidraw-ui-top-right',
-  mainMenuContainer: `.dropdown-menu-container:has([data-testid="${EXCALIDRAW_TESTIDS.imageExport}"])`,
   extraToolsMenuContainer: `.dropdown-menu-container:has([data-testid="${EXCALIDRAW_TESTIDS.image}"], [data-testid="${EXCALIDRAW_TESTIDS.laser}"])`,
   dropdownMenuContainer: '.dropdown-menu-container',
   dropdownMenuItemText: `.${EXCALIDRAW_CLASSES.dropdownMenuItemText}`,

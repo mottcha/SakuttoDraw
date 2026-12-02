@@ -18,7 +18,6 @@ import {
   installPrimaryToolRestoreGuard,
   installTextAutoResizeGuard,
 } from './guards';
-import { syncMainMenu } from './mainMenu';
 import { installRedactDragController } from './redactDrag';
 import {
   cancelScheduledSync,
@@ -43,7 +42,6 @@ export function syncUI(): void {
     syncMobileShapeActions();
     syncStylesPanelColorSwap();
     syncTopRightBar();
-    syncMainMenu();
     syncExtraToolsMenu();
     syncFontPicker();
     syncContextMenu();
