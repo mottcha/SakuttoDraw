@@ -124,6 +124,7 @@ describe('components & CJK font store interactions', () => {
       updateScene,
     } as unknown as ExcalidrawImperativeAPI);
 
+    const onThemeChange = vi.fn();
     const onModeChange = vi.fn();
     const onQuickSaveModeChange = vi.fn();
     const host = document.createElement('div');
@@ -133,6 +134,7 @@ describe('components & CJK font store interactions', () => {
       root.render(
         createElement(PreferencesVisualPanel, {
           lang: 'en',
+          themeMode: 'light',
           prefState: {
             boxSelectionMode: 'overlap',
             inputDevice: 'trackpad',
@@ -141,11 +143,26 @@ describe('components & CJK font store interactions', () => {
             zenModeEnabled: false,
             viewModeEnabled: false,
           },
+          onThemeChange,
           onStylesPanelModeChange: onModeChange,
           onQuickSaveModeChange,
         }),
       );
     });
+
+    const lightThemeBtn = host.querySelector<HTMLButtonElement>('[data-exq-pref-theme="light"]')!;
+    const darkThemeBtn = host.querySelector<HTMLButtonElement>('[data-exq-pref-theme="dark"]')!;
+    expect(lightThemeBtn.getAttribute('aria-checked')).toBe('true');
+    lightThemeBtn.focus();
+    await act(async () => {
+      lightThemeBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(onThemeChange).toHaveBeenCalledWith('dark');
+    expect(document.activeElement).toBe(darkThemeBtn);
+
+    const langSelect = host.querySelector<HTMLSelectElement>('[data-exq-lang-select="1"]')!;
+    expect(langSelect.value).toBe('en');
+    expect(Array.from(langSelect.options).map((o) => o.textContent)).toContain('日本語 (Japanese)');
 
     expect(host.textContent).toContain('⌥Z');
     expect(host.textContent).toContain('⌥R');

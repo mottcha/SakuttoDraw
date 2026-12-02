@@ -5,9 +5,10 @@ import type {
   InputDevicePref,
   QuickSaveModePref,
   StylesPanelPref,
+  ThemeMode,
 } from '../types/annotator';
-import { runtime } from '../annotator/quickAnnotator/runtime';
-import { getMessages } from '../i18n/messages';
+import { applyLanguage, runtime } from '../annotator/quickAnnotator/runtime';
+import { getMessages, SUPPORTED_LANGS } from '../i18n/messages';
 import { savePrefs } from '../services/storageBridge';
 import { isMacPlatform } from '../utils/common';
 import { Icon } from './Icon';
@@ -25,12 +26,16 @@ export interface PreferencesLiveState {
 
 export function PreferencesVisualPanel({
   lang,
+  themeMode,
   prefState,
+  onThemeChange,
   onStylesPanelModeChange,
   onQuickSaveModeChange,
 }: {
   lang: AppLang;
+  themeMode: ThemeMode;
   prefState: PreferencesLiveState;
+  onThemeChange: (mode: ThemeMode) => void;
   onStylesPanelModeChange: (mode: StylesPanelPref) => void;
   onQuickSaveModeChange: (mode: QuickSaveModePref) => void;
 }) {
@@ -82,11 +87,68 @@ export function PreferencesVisualPanel({
     >
       <div className="exq-pref-group">
         <PanelHeader
-          title={t.prefBoxSelectionTitle}
+          title={t.prefThemeTitle}
           closeLabel={t.closeLabel}
           onClose={closeExcalidrawMainMenu}
           closeDataAttr="data-exq-pref-close"
         />
+        <div
+          className="exq-pref-card-grid exq-pref-card-grid--3"
+          role="radiogroup"
+          aria-label={t.prefThemeTitle}
+          onKeyDown={handleRadioGroupKeyDown}
+        >
+          {(
+            [
+              ['light', 'sun', t.prefThemeLight],
+              ['dark', 'moon', t.prefThemeDark],
+              ['system', 'monitor', t.prefThemeSystem],
+            ] as const
+          ).map(([mode, iconName, label]) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={themeMode === mode}
+              className={`exq-pref-card exq-pref-card--compact3${themeMode === mode ? ' exq-active' : ''}`}
+              data-exq-pref-theme={mode}
+              onClick={() => onThemeChange(mode)}
+            >
+              <Icon name={iconName} size={13} strokeWidth={1.8} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="exq-pref-group">
+        <div className="exq-pref-group-title">{t.languageLabel}</div>
+        <div className="exq-pref-lang-wrap">
+          <span className="exq-pref-lang-icon" aria-hidden="true">
+            <Icon name="globe" size={14} strokeWidth={1.8} />
+          </span>
+          <select
+            className="dropdown-select dropdown-select__language exq-pref-lang-select"
+            data-exq-lang-select="1"
+            aria-label={t.languageLabel}
+            value={lang}
+            onChange={(e) => {
+              applyLanguage(e.target.value as AppLang);
+            }}
+          >
+            {SUPPORTED_LANGS.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.nativeLabel}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="exq-pref-sep" role="separator" />
+
+      <div className="exq-pref-group">
+        <div className="exq-pref-group-title">{t.prefBoxSelectionTitle}</div>
         <div
           className="exq-pref-card-grid"
           role="radiogroup"

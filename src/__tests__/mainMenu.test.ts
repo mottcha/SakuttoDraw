@@ -88,16 +88,20 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
       zenModeEnabled: false,
       viewModeEnabled: false,
     },
+    onThemeChange: vi.fn(),
     onStylesPanelModeChange: vi.fn(),
     onQuickSaveModeChange: vi.fn(),
   };
 
-  it('hides restore item when resetBackupMeta is null and renders two-line metadata when present', async () => {
+  it('hides restore item when resetBackupMeta is null and renders two-line metadata with delete button when present', async () => {
     const restoreSpy = vi.spyOn(actions, 'runRestorePreviousCanvas').mockResolvedValue({
       ok: true,
       swapped: false,
       backupMetaAfter: null,
     });
+    const deleteSpy = vi
+      .spyOn(actions, 'runDeletePreviousCanvasBackup')
+      .mockResolvedValue(true);
 
     const host = document.createElement('div');
     document.body.append(host);
@@ -107,6 +111,7 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
         root.render(createElement(SakuttoMainMenu, { ...baseProps, resetBackupMeta: null }));
       });
       expect(host.querySelector('[data-exq-main-action="restore-previous-canvas"]')).toBeNull();
+      expect(host.querySelector('[data-exq-main-action="delete-previous-canvas-backup"]')).toBeNull();
 
       const now = new Date();
       const todayTs = new Date(
@@ -129,7 +134,12 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
       const restoreBtn = host.querySelector<HTMLButtonElement>(
         '[data-exq-main-action="restore-previous-canvas"]',
       );
+      const deleteBtn = host.querySelector<HTMLButtonElement>(
+        '[data-exq-main-action="delete-previous-canvas-backup"]',
+      );
       expect(restoreBtn).toBeTruthy();
+      expect(deleteBtn).toBeTruthy();
+      expect(deleteBtn?.getAttribute('aria-label')).toBe('以前のキャンバス履歴を削除');
       expect(restoreBtn?.querySelector('.exq-main-restore-label')?.textContent).toBe(
         '以前のキャンバスに戻す',
       );
@@ -137,7 +147,14 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
         '15:42 · 8要素',
       );
 
-      // Clicking triggers runRestorePreviousCanvas
+      // Clicking delete triggers runDeletePreviousCanvasBackup without triggering restore
+      await act(async () => {
+        deleteBtn?.click();
+      });
+      expect(deleteSpy).toHaveBeenCalledTimes(1);
+      expect(restoreSpy).not.toHaveBeenCalled();
+
+      // Clicking restore triggers runRestorePreviousCanvas
       await act(async () => {
         restoreBtn?.click();
       });
@@ -164,6 +181,34 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
       expect(restoreBtn?.querySelector('.exq-main-restore-meta')?.textContent).toBe(
         `${expectedMd} · 3要素`,
       );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  });
+
+  it('renders build version footer at the bottom and moves theme/language into Preferences panel', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => {
+        root.render(createElement(SakuttoMainMenu, { ...baseProps, resetBackupMeta: null }));
+      });
+
+      const versionFooter = host.querySelector<HTMLElement>('[data-exq-app-version="1"]');
+      expect(versionFooter).toBeTruthy();
+      const hashText = versionFooter?.querySelector('.exq-main-version-hash')?.textContent?.trim();
+      const dateText = versionFooter?.querySelector('.exq-main-version-date')?.textContent?.trim();
+      expect(hashText).toBeTruthy();
+      expect(dateText).toMatch(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/);
+
+      // Theme & language live inside PreferencesVisualPanel, not directly at MainMenu root
+      const prefPanel = host.querySelector('[data-exq-pref-panel="1"]');
+      expect(prefPanel?.querySelector('[data-exq-pref-theme="light"]')).toBeTruthy();
+      expect(prefPanel?.querySelector('[data-exq-lang-select="1"]')).toBeTruthy();
+      expect(host.querySelector('.exq-main-lang-item')).toBeNull();
     } finally {
       await act(async () => {
         root.unmount();

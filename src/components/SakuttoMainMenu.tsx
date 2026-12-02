@@ -7,12 +7,12 @@ import type {
   ThemeMode,
 } from '../types/annotator';
 import {
+  runDeletePreviousCanvasBackup,
   runDirectDiskSave,
   runInstantExport,
   runRestorePreviousCanvas,
 } from '../annotator/quickAnnotator/actions';
-import { applyLanguage } from '../annotator/quickAnnotator/runtime';
-import { formatBackupTimestamp, getMessages, SUPPORTED_LANGS } from '../i18n/messages';
+import { formatBackupTimestamp, formatBuildTimestamp, getMessages } from '../i18n/messages';
 import { CustomSettingsVisualPanel } from './CustomSettingsPanel';
 import { FontSettingsPanel } from './FontSettingsPanel';
 import { Icon } from './Icon';
@@ -21,12 +21,19 @@ import {
   type PreferencesLiveState,
   PreferencesVisualPanel,
 } from './PreferencesPanel';
+import { closeExcalidrawMainMenu } from './useOutsideDismiss';
+
+const APP_COMMIT_HASH =
+  typeof __APP_COMMIT_HASH__ === 'string' && __APP_COMMIT_HASH__ ? __APP_COMMIT_HASH__ : 'dev';
+const APP_COMMIT_DATE_ISO =
+  typeof __APP_COMMIT_DATE__ === 'string' && __APP_COMMIT_DATE__ ? __APP_COMMIT_DATE__ : '';
 
 export interface SakuttoMainMenuProps {
   lang: AppLang;
   themeMode: ThemeMode;
   prefState: PreferencesLiveState;
   resetBackupMeta: CanvasBackupMetadata | null;
+  onThemeChange: (mode: ThemeMode) => void;
   onStylesPanelModeChange: (mode: StylesPanelPref) => void;
   onQuickSaveModeChange: (mode: QuickSaveModePref) => void;
   onOpenLicenseModal?: () => void;
@@ -37,6 +44,7 @@ export function SakuttoMainMenu({
   themeMode,
   prefState,
   resetBackupMeta,
+  onThemeChange,
   onStylesPanelModeChange,
   onQuickSaveModeChange,
   onOpenLicenseModal,
@@ -48,22 +56,50 @@ export function SakuttoMainMenu({
         resetBackupMeta.elementCount,
       )
     : '';
+  const buildDateText = APP_COMMIT_DATE_ISO ? formatBuildTimestamp(APP_COMMIT_DATE_ISO) : '';
 
   return (
     <MainMenu>
       <MainMenu.DefaultItems.LoadScene />
       {resetBackupMeta && (
-        <MainMenu.Item
-          icon={<Icon name="restoreCanvas" size={16} strokeWidth={1.5} />}
-          data-exq-main-action="restore-previous-canvas"
-          title={`${t.restorePreviousCanvas} (${restoreMetaText})`}
-          onSelect={() => {
-            void runRestorePreviousCanvas();
-          }}
-        >
-          <span className="exq-main-restore-label">{t.restorePreviousCanvas}</span>
-          <span className="exq-main-restore-meta">{restoreMetaText}</span>
-        </MainMenu.Item>
+        <MainMenu.ItemCustom className="exq-main-restore-item">
+          <div className="exq-main-restore-row">
+            <button
+              type="button"
+              className="dropdown-menu-item-base dropdown-menu-item exq-main-restore-btn"
+              data-exq-main-action="restore-previous-canvas"
+              title={`${t.restorePreviousCanvas} (${restoreMetaText})`}
+              onClick={() => {
+                closeExcalidrawMainMenu();
+                void runRestorePreviousCanvas();
+              }}
+            >
+              <div className="dropdown-menu-item__icon" aria-hidden="true">
+                <Icon name="restoreCanvas" size={16} strokeWidth={1.5} />
+              </div>
+              <div className="dropdown-menu-item__text">
+                <span>
+                  <span className="exq-main-restore-label">{t.restorePreviousCanvas}</span>
+                  <span className="exq-main-restore-meta">{restoreMetaText}</span>
+                </span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className="exq-main-restore-delete-btn"
+              data-exq-main-action="delete-previous-canvas-backup"
+              title={t.deletePreviousCanvasBackup}
+              aria-label={t.deletePreviousCanvasBackup}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                void runDeletePreviousCanvasBackup(e.currentTarget);
+              }}
+            >
+              <Icon name="reset" size={14} strokeWidth={1.7} />
+            </button>
+          </div>
+        </MainMenu.ItemCustom>
       )}
       <MainMenu.DefaultItems.SaveToActiveFile />
       <MainMenu.Item
@@ -103,7 +139,9 @@ export function SakuttoMainMenu({
       <MainMenu.DefaultItems.Preferences>
         <PreferencesVisualPanel
           lang={lang}
+          themeMode={themeMode}
           prefState={prefState}
+          onThemeChange={onThemeChange}
           onStylesPanelModeChange={onStylesPanelModeChange}
           onQuickSaveModeChange={onQuickSaveModeChange}
         />
@@ -130,26 +168,15 @@ export function SakuttoMainMenu({
           <FontSettingsPanel lang={lang} onOpenLicenseModal={onOpenLicenseModal} />
         </MainMenu.Sub.Content>
       </MainMenu.Sub>
-      <MainMenu.DefaultItems.ToggleTheme
-        allowSystemTheme={true}
-        theme={themeMode}
-      />
-      <MainMenu.ItemCustom className="exq-main-lang-item">
-        <select
-          className="dropdown-select dropdown-select__language exq-main-lang-select"
-          data-exq-lang-select="1"
-          aria-label={t.languageLabel}
-          value={lang}
-          onChange={(e) => {
-            applyLanguage(e.target.value as AppLang);
-          }}
+      <MainMenu.ItemCustom className="exq-main-version-item">
+        <div
+          className="exq-main-version-footer"
+          data-exq-app-version="1"
+          title={buildDateText ? `${APP_COMMIT_HASH} (${buildDateText})` : APP_COMMIT_HASH}
         >
-          {SUPPORTED_LANGS.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.nativeLabel}
-            </option>
-          ))}
-        </select>
+          <span className="exq-main-version-hash">{APP_COMMIT_HASH}</span>
+          {buildDateText && <span className="exq-main-version-date">{buildDateText}</span>}
+        </div>
       </MainMenu.ItemCustom>
     </MainMenu>
   );

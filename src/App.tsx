@@ -384,6 +384,7 @@ export function App() {
           themeMode={themeMode}
           prefState={prefState}
           resetBackupMeta={resetBackupMeta}
+          onThemeChange={handleThemeChange}
           onStylesPanelModeChange={handleStylesPanelModeChange}
           onQuickSaveModeChange={handleQuickSaveModeChange}
           onOpenLicenseModal={handleOpenLicenseModal}
