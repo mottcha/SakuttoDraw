@@ -148,4 +148,50 @@ describe('upstream contracts & architecture invariants', () => {
       expect(viteCfg.includes(dir), `vite.config.ts missing font runtime cache dir: ${dir}`).toBe(true);
     }
   });
+
+  it('prevents CSS stacking-context leaks from raw z-index declarations across src/styles/', () => {
+    const stylesDir = path.join(SRC_ROOT, 'styles');
+    const cssFiles = walkFiles(stylesDir, /\.css$/);
+    expect(cssFiles.length).toBeGreaterThan(0);
+
+    // Local z-index values are only allowed inside explicitly isolated containers (`isolation: isolate`).
+    const ALLOWED_ISOLATED_LOCAL_Z_RULES = new Set([
+      '.exq-exp-preset-btn',
+      '.exq-exp-diagram',
+      '.exq-exp-stage-badge',
+    ]);
+
+    for (const filePath of cssFiles) {
+      const css = fs.readFileSync(filePath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const rel = path.relative(SRC_ROOT, filePath);
+      for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const selector = match[1].trim();
+        const body = match[2];
+        for (const zMatch of body.matchAll(/\bz-index\s*:\s*([^;]+);/g)) {
+          const val = zMatch[1].trim();
+          if (/^var\(--exq-z-[a-z0-9-]+\)$/.test(val)) continue;
+          expect(
+            ALLOWED_ISOLATED_LOCAL_Z_RULES.has(selector),
+            `${rel}: raw z-index (${val}) on "${selector}" must use var(--exq-z-*) or be enclosed in an isolation: isolate container and allowlisted`,
+          ).toBe(true);
+        }
+      }
+    }
+
+    const menusCss = fs
+      .readFileSync(path.join(stylesDir, 'menus.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const requiredIsolated of [
+      '.excalidraw .dropdown-menu .dropdown-menu-item-custom',
+      '.exq-exp-preset-seg',
+      '.exq-exp-stage',
+    ]) {
+      const escaped = requiredIsolated.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const ruleRe = new RegExp(`${escaped}\\s*\\{[^}]*\\bisolation\\s*:\\s*isolate\\s*;`, 'm');
+      expect(
+        ruleRe.test(menusCss),
+        `menus.css must declare "isolation: isolate;" on "${requiredIsolated}"`,
+      ).toBe(true);
+    }
+  });
 });
