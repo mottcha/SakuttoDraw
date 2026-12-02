@@ -164,6 +164,7 @@ export function FontLicenseModal({
   onClose: () => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
+  const licenseBackdropRef = useRef<HTMLDivElement | null>(null);
   const licenseCloseRef = useRef<HTMLButtonElement | null>(null);
   const licenseDialogRef = useRef<HTMLDivElement | null>(null);
   const wasModalOpenRef = useRef(false);
@@ -223,6 +224,21 @@ export function FontLicenseModal({
     };
   }, [open]);
 
+  useEffect(() => {
+    const backdrop = open ? licenseBackdropRef.current : null;
+    if (!backdrop) return;
+    // Stop copy/cut from bubbling to Excalidraw's document listener without preventing native text copy
+    const stopClipboardBubble = (e: Event) => {
+      e.stopPropagation();
+    };
+    backdrop.addEventListener('copy', stopClipboardBubble);
+    backdrop.addEventListener('cut', stopClipboardBubble);
+    return () => {
+      backdrop.removeEventListener('copy', stopClipboardBubble);
+      backdrop.removeEventListener('cut', stopClipboardBubble);
+    };
+  }, [open]);
+
   if (!open) return null;
   const portalTarget = getExcalidrawPortalTarget();
   if (!portalTarget) return null;
@@ -231,12 +247,16 @@ export function FontLicenseModal({
 
   return createPortal(
     <div
+      ref={licenseBackdropRef}
       className="exq-font-license-backdrop"
       data-exq-font-license-modal="1"
       data-prevent-outside-click="true"
       role="dialog"
       aria-modal="true"
       aria-labelledby={licenseTitleId}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+      }}
       onPointerDown={(e) => {
         e.stopPropagation();
         pointerDownOnBackdropRef.current = e.target === e.currentTarget;

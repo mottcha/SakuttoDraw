@@ -380,3 +380,55 @@ export function installPrimaryToolRestoreGuard(): () => void {
     window.removeEventListener('click', onClick, true);
   };
 }
+
+/* ================= Sakutto UI Text Copy Guard ================= */
+const UI_TEXT_COPY_CONTAINER_SELECTOR = [
+  '[data-exq-font-license-modal="1"]',
+  '[data-exq-pref-panel="1"]',
+  '[data-exq-custom-panel="1"]',
+  '[data-exq-font-settings-panel="1"]',
+  '.exq-redact-panel',
+  '.exq-redact-flyout',
+  '.exq-toast',
+].join(', ');
+
+function resolveEventTargetElement(target: EventTarget | null): Element | null {
+  if (target instanceof Element) return target;
+  if (target instanceof Node) return target.parentElement;
+  return null;
+}
+
+function isUiTextCopyContext(target: EventTarget | null): boolean {
+  if (resolveEventTargetElement(target)?.closest(UI_TEXT_COPY_CONTAINER_SELECTOR)) {
+    return true;
+  }
+  const sel = typeof window !== 'undefined' ? window.getSelection() : null;
+  if (!sel || sel.isCollapsed || sel.toString().length === 0) return false;
+  const anchorEl = resolveEventTargetElement(sel.anchorNode);
+  const focusEl = resolveEventTargetElement(sel.focusNode);
+  return Boolean(
+    anchorEl?.closest(UI_TEXT_COPY_CONTAINER_SELECTOR) ||
+      focusEl?.closest(UI_TEXT_COPY_CONTAINER_SELECTOR),
+  );
+}
+
+/**
+ * Prevents Excalidraw's document-level copy/cut bubble listeners from overwriting
+ * native DOM text copies inside SakuttoDraw UI overlays/panels with empty scene clipboard JSON.
+ */
+export function installUiTextCopyGuard(): () => void {
+  if (typeof document === 'undefined') return () => {};
+
+  const onClipboardActionCapture = (e: Event) => {
+    if (isUiTextCopyContext(e.target)) {
+      e.stopPropagation();
+    }
+  };
+
+  document.addEventListener('copy', onClipboardActionCapture, true);
+  document.addEventListener('cut', onClipboardActionCapture, true);
+  return () => {
+    document.removeEventListener('copy', onClipboardActionCapture, true);
+    document.removeEventListener('cut', onClipboardActionCapture, true);
+  };
+}

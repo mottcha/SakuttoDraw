@@ -1102,6 +1102,30 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
       expect(onClose).not.toHaveBeenCalled();
 
       // Direct click on backdrop closes modal and returns focus to main-menu trigger
+      const docCopySpy = vi.fn();
+      const docCutSpy = vi.fn();
+      document.addEventListener('copy', docCopySpy);
+      document.addEventListener('cut', docCutSpy);
+      try {
+        const copyOnSpan = new Event('copy', { bubbles: true, cancelable: true });
+        authorText.dispatchEvent(copyOnSpan);
+        expect(copyOnSpan.defaultPrevented).toBe(false);
+
+        const copyOnTextNode = new Event('copy', { bubbles: true, cancelable: true });
+        authorText.firstChild!.dispatchEvent(copyOnTextNode);
+        expect(copyOnTextNode.defaultPrevented).toBe(false);
+
+        const cutOnSpan = new Event('cut', { bubbles: true, cancelable: true });
+        authorText.dispatchEvent(cutOnSpan);
+        expect(cutOnSpan.defaultPrevented).toBe(false);
+
+        expect(docCopySpy).not.toHaveBeenCalled();
+        expect(docCutSpy).not.toHaveBeenCalled();
+      } finally {
+        document.removeEventListener('copy', docCopySpy);
+        document.removeEventListener('cut', docCutSpy);
+      }
+
       await act(async () => {
         backdrop.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
         backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));

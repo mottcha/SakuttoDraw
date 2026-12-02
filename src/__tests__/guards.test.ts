@@ -6,6 +6,7 @@ import {
   installFastLoadSaveInterceptor,
   installPrimaryToolRestoreGuard,
   installTextAutoResizeGuard,
+  installUiTextCopyGuard,
 } from '../annotator/quickAnnotator/guards';
 import { attachExcalidrawAPI, runtime } from '../annotator/quickAnnotator/runtime';
 import { resetDomAndRuntime } from './testHelpers';
@@ -551,6 +552,81 @@ describe('event guards (textAutoResize, touch WYSIWYG, Ctrl multi-select, fast l
       }
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('prevents document-level Excalidraw copy/cut handlers from hijacking text copy inside Sakutto UI panels', () => {
+    const container = document.createElement('div');
+    container.className = 'excalidraw';
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'excalidraw__canvas interactive';
+
+    const fontPanel = document.createElement('div');
+    fontPanel.setAttribute('data-exq-font-settings-panel', '1');
+    const fontLabel = document.createElement('span');
+    fontLabel.textContent = 'BIZ UDPGothic Bold';
+    fontPanel.append(fontLabel);
+
+    const prefPanel = document.createElement('div');
+    prefPanel.setAttribute('data-exq-pref-panel', '1');
+    const prefText = document.createElement('div');
+    prefText.textContent = 'Preferences text';
+    prefPanel.append(prefText);
+
+    container.append(canvas, fontPanel, prefPanel);
+    document.body.append(container);
+
+    const docCopySpy = vi.fn();
+    const docCutSpy = vi.fn();
+    document.addEventListener('copy', docCopySpy);
+    document.addEventListener('cut', docCutSpy);
+
+    const cleanup = installUiTextCopyGuard();
+    try {
+      const spanCopy = new Event('copy', { bubbles: true, cancelable: true });
+      fontLabel.dispatchEvent(spanCopy);
+      expect(spanCopy.defaultPrevented).toBe(false);
+
+      const textNodeCopy = new Event('copy', { bubbles: true, cancelable: true });
+      fontLabel.firstChild!.dispatchEvent(textNodeCopy);
+      expect(textNodeCopy.defaultPrevented).toBe(false);
+
+      const panelCut = new Event('cut', { bubbles: true, cancelable: true });
+      fontLabel.dispatchEvent(panelCut);
+      expect(panelCut.defaultPrevented).toBe(false);
+
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(prefText);
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      const selectedCopy = new Event('copy', { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(selectedCopy);
+      expect(selectedCopy.defaultPrevented).toBe(false);
+      sel?.removeAllRanges();
+
+      expect(docCopySpy).not.toHaveBeenCalled();
+      expect(docCutSpy).not.toHaveBeenCalled();
+
+      // Canvas element copy outside Sakutto UI panels still reaches Excalidraw's document listener
+      const canvasCopy = new Event('copy', { bubbles: true, cancelable: true });
+      canvas.dispatchEvent(canvasCopy);
+      expect(docCopySpy).toHaveBeenCalledTimes(1);
+    } finally {
+      cleanup();
+      document.removeEventListener('copy', docCopySpy);
+      document.removeEventListener('cut', docCutSpy);
+    }
+
+    // Cleanup detaches document capture listeners
+    const postCleanupCopy = new Event('copy', { bubbles: true, cancelable: true });
+    document.addEventListener('copy', docCopySpy);
+    try {
+      fontLabel.dispatchEvent(postCleanupCopy);
+      expect(docCopySpy).toHaveBeenCalledTimes(2);
+    } finally {
+      document.removeEventListener('copy', docCopySpy);
     }
   });
 });
