@@ -40,6 +40,17 @@ const CJK_RUNTIME_FONT_DIRS = [
   'MochiyPop',
   'SakuttoCode',
   'ComicShannsMono500',
+  'KoHand',
+  'KoSans',
+  'KoPop',
+  'KoCode',
+  'ScSans',
+  'ScPop',
+  'ScCode',
+  'TwHand',
+  'TwSans',
+  'TwPop',
+  'TwCode',
 ] as const;
 const CJK_RUNTIME_DIR_PATTERN = CJK_RUNTIME_FONT_DIRS.join('|');
 const CJK_FONT_CACHE_NAME = 'sakuttodraw-cjk-fonts';
@@ -238,7 +249,7 @@ export default defineConfig({
             options: {
               cacheName: CJK_FONT_CACHE_NAME,
               expiration: {
-                maxEntries: 700,
+                maxEntries: 2000,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
               },
               cacheableResponse: {

@@ -12,6 +12,7 @@ import type {
   ExportFormat,
   ExportOpts,
   ExportPreset,
+  FontProfile,
   InputDevicePref,
   Prefs,
   QuickSaveModePref,
@@ -47,6 +48,7 @@ const DEFAULT_PREFS: Prefs = {
   inputDevice: 'trackpad',
   stylesPanelMode: 'auto',
   quickSaveMode: 'direct',
+  preferredFontProfile: null,
   preferJpFont: null,
   codeLigatures: true,
   exportOpts: {
@@ -78,6 +80,7 @@ export function createDefaultPrefs(lang: AppLang = DEFAULT_PREFS.lang): Prefs {
     inputDevice: DEFAULT_PREFS.inputDevice,
     stylesPanelMode: DEFAULT_PREFS.stylesPanelMode,
     quickSaveMode: DEFAULT_PREFS.quickSaveMode,
+    preferredFontProfile: DEFAULT_PREFS.preferredFontProfile,
     preferJpFont: DEFAULT_PREFS.preferJpFont,
     codeLigatures: DEFAULT_PREFS.codeLigatures,
     exportOpts: { ...DEFAULT_PREFS.exportOpts },
@@ -86,7 +89,41 @@ export function createDefaultPrefs(lang: AppLang = DEFAULT_PREFS.lang): Prefs {
   };
 }
 
-export function resolvePreferJpFont(prefs: Pick<Prefs, 'lang' | 'preferJpFont'>): boolean {
+const VALID_FONT_PROFILES = new Set<string>(['default', 'ja', 'ko', 'zh-CN', 'zh-TW']);
+
+export function normalizeFontProfile(value: unknown): FontProfile | null {
+  if (typeof value === 'string' && VALID_FONT_PROFILES.has(value)) {
+    return value as FontProfile;
+  }
+  return null;
+}
+
+export function defaultFontProfileForLang(lang: AppLang): FontProfile {
+  if (lang === 'ja-JP') return 'ja';
+  if (lang === 'ko-KR') return 'ko';
+  if (lang === 'zh-CN') return 'zh-CN';
+  if (lang === 'zh-TW') return 'zh-TW';
+  return 'default';
+}
+
+export function resolveFontProfile(
+  prefs: Pick<Prefs, 'lang' | 'preferredFontProfile'> & Partial<Pick<Prefs, 'preferJpFont'>>,
+): FontProfile {
+  if (prefs.preferredFontProfile) {
+    return prefs.preferredFontProfile;
+  }
+  if (typeof prefs.preferJpFont === 'boolean') {
+    return prefs.preferJpFont ? 'ja' : 'default';
+  }
+  return defaultFontProfileForLang(prefs.lang);
+}
+
+export function resolvePreferJpFont(
+  prefs: Pick<Prefs, 'lang' | 'preferJpFont'> & Partial<Pick<Prefs, 'preferredFontProfile'>>,
+): boolean {
+  if (prefs.preferredFontProfile !== undefined && prefs.preferredFontProfile !== null) {
+    return prefs.preferredFontProfile === 'ja';
+  }
   if (typeof prefs.preferJpFont === 'boolean') {
     return prefs.preferJpFont;
   }
@@ -270,8 +307,19 @@ export function loadPrefs(
       if (saved.quickSaveMode != null) {
         base.quickSaveMode = normalizeQuickSaveMode(saved.quickSaveMode);
       }
+      if (saved.preferredFontProfile === null) {
+        base.preferredFontProfile = null;
+      } else if (typeof saved.preferredFontProfile === 'string') {
+        const normalizedProfile = normalizeFontProfile(saved.preferredFontProfile);
+        if (normalizedProfile) {
+          base.preferredFontProfile = normalizedProfile;
+        }
+      }
       if (typeof saved.preferJpFont === 'boolean' || saved.preferJpFont === null) {
         base.preferJpFont = saved.preferJpFont;
+        if (saved.preferredFontProfile === undefined && typeof saved.preferJpFont === 'boolean') {
+          base.preferredFontProfile = saved.preferJpFont ? 'ja' : 'default';
+        }
       }
       if (typeof saved.codeLigatures === 'boolean') {
         base.codeLigatures = saved.codeLigatures;

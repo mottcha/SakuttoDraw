@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FONT_FAMILY } from '@excalidraw/excalidraw';
 import './testHelpers';
 import {
+  CJK_LANG_ORDER,
   cjkFontManifest,
   computeExclusiveFilesForDeletion,
   deleteLanguageFontSet,
@@ -613,8 +614,8 @@ describe('5-font architecture (all active slots, ligatures, SVG dedup, picker & 
     expect(styleText).toContain('font-family: Cascadia;');
   });
 
-  it('supports all 6 CJK font packs and protects shared chunks during deletion', async () => {
-    expect(Object.keys(cjkFontManifest.sets).sort()).toEqual(['ja', 'jaCode', 'jaPop', 'jaStandard', 'ko', 'zh']);
+  it('supports all 17 CJK font packs and protects shared chunks during deletion', async () => {
+    expect(Object.keys(cjkFontManifest.sets).sort()).toEqual([...CJK_LANG_ORDER].sort());
     const fakeCache = new Map<string, Response>();
     const cacheObj = {
       match: vi.fn(async (req: string) => fakeCache.get(req)),
@@ -1141,6 +1142,62 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
       });
     } finally {
       runtime.api = prevApi;
+    }
+  });
+
+  it('switches across ko, zh-CN, zh-TW, ja, and default profiles with strictly disjoint unicode-ranges', () => {
+    resetJpGlyphOverrideStateForTests();
+    const makeFace = (family: string, url: string, unicodeRange: string, weight = '400') => ({
+      urls: [new URL(url)],
+      fontFace: { family, unicodeRange, weight, style: 'normal', display: 'swap', status: 'loaded' },
+      toCSS: () => undefined,
+    });
+
+    const registered = new Map([
+      [XIAOLAI_FALLBACK_FAMILY_ID, { metadata: { local: false }, fontFaces: [makeFace('Xiaolai', 'http://localhost/fonts/Xiaolai/a.woff2', 'U+3000-303F,U+4E00-9FFF,U+AC00-D7A3')] }],
+      [FONT_FAMILY.Nunito, { metadata: { local: false }, fontFaces: [makeFace('Nunito', 'http://localhost/fonts/Nunito/n.woff2', 'U+20-7E')] }],
+      [FONT_FAMILY['Lilita One'], { metadata: { local: false }, fontFaces: [makeFace('Lilita One', 'http://localhost/fonts/Lilita/l.woff2', 'U+20-7E')] }],
+      [FONT_FAMILY.Cascadia, { metadata: { local: false }, fontFaces: [makeFace('Cascadia', 'http://localhost/fonts/Cascadia/c.woff2', 'U+20-7E', '100 900')] }],
+      [FONT_FAMILY['Comic Shanns'], { metadata: { local: false }, fontFaces: [makeFace('Comic Shanns', 'http://localhost/fonts/ComicShanns/cs.woff2', 'U+20-7E')] }],
+    ]);
+
+    const assertNoOverlap = (familyId: number) => {
+      const faces = registered.get(familyId)!.fontFaces;
+      for (let i = 0; i < faces.length; i++) {
+        for (let j = i + 1; j < faces.length; j++) {
+          expect(
+            rangesIntersect(faces[i].fontFace.unicodeRange, faces[j].fontFace.unicodeRange),
+          ).toBe(false);
+        }
+      }
+    };
+
+    for (const profile of ['ko', 'zh-CN', 'zh-TW', 'ja', 'default'] as const) {
+      applySakuttoFontOverrides(
+        { fontProfile: profile, codeLigatures: true },
+        { registeredFonts: registered as never, fontFaceSet: null, baseUrl: 'http://localhost/' },
+      );
+      for (const fid of [
+        XIAOLAI_FALLBACK_FAMILY_ID,
+        FONT_FAMILY.Nunito,
+        FONT_FAMILY['Lilita One'],
+        FONT_FAMILY.Cascadia,
+        FONT_FAMILY['Comic Shanns'],
+      ]) {
+        assertNoOverlap(fid);
+      }
+      if (profile === 'ko') {
+        expect(registered.get(FONT_FAMILY.Nunito)!.fontFaces[0].urls[0].toString()).toContain('/fonts/KoSans/');
+        expect(registered.get(FONT_FAMILY.Cascadia)!.fontFaces[0].urls[0].toString()).toContain('-latin-lg-');
+      } else if (profile === 'zh-CN') {
+        expect(registered.get(FONT_FAMILY.Nunito)!.fontFaces[0].urls[0].toString()).toContain('/fonts/ScSans/');
+        expect(registered.get(FONT_FAMILY.Cascadia)!.fontFaces[0].urls[0].toString()).toContain('/fonts/ScCode/');
+      } else if (profile === 'zh-TW') {
+        expect(registered.get(FONT_FAMILY.Nunito)!.fontFaces[0].urls[0].toString()).toContain('/fonts/TwSans/');
+        expect(registered.get(XIAOLAI_FALLBACK_FAMILY_ID)!.fontFaces.some((f) => f.urls[0].toString().includes('/fonts/TwHand/'))).toBe(true);
+      } else if (profile === 'default') {
+        expect(registered.get(FONT_FAMILY.Nunito)!.fontFaces[0].urls[0].toString()).toContain('/fonts/Nunito/');
+      }
     }
   });
 });

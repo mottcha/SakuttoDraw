@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cjkFontManifest } from '../annotator/cjkFontManager';
+import { CJK_LANG_ORDER, cjkFontManifest } from '../annotator/cjkFontManager';
 import { jpFontManifest } from '../annotator/jpGlyphOverride';
 
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 
 describe('sync-excalidraw-assets generated manifests', () => {
-  it('keeps cjkFontManifest non-empty across all 6 packs with deduplicated URLs and valid paths', () => {
+  it('keeps cjkFontManifest non-empty across all 17 packs with deduplicated URLs and valid paths', () => {
     const sets = cjkFontManifest.sets;
-    for (const key of ['ja', 'jaStandard', 'jaPop', 'jaCode', 'ko', 'zh'] as const) {
+    for (const key of CJK_LANG_ORDER) {
       const pack = sets[key];
       expect(pack.files.length).toBeGreaterThan(0);
       expect(pack.totalBytes).toBeGreaterThan(0);
@@ -43,6 +43,18 @@ describe('sync-excalidraw-assets generated manifests', () => {
     checkChunks(jpFontManifest.mochiyPop?.chunks, 'MochiyPop');
     checkChunks(jpFontManifest.sakuttoCode?.chunks, 'SakuttoCode');
     checkChunks(jpFontManifest.comicShannsMono500?.chunks, 'ComicShannsMono500');
+
+    checkChunks(jpFontManifest.profiles?.ko?.hand?.chunks, 'KoHand');
+    checkChunks(jpFontManifest.profiles?.ko?.standard?.chunks, 'KoSans');
+    checkChunks(jpFontManifest.profiles?.ko?.pop?.chunks, 'KoPop');
+    checkChunks(jpFontManifest.profiles?.ko?.code?.chunks, 'KoCode');
+    checkChunks(jpFontManifest.profiles?.['zh-CN']?.standard?.chunks, 'ScSans');
+    checkChunks(jpFontManifest.profiles?.['zh-CN']?.pop?.chunks, 'ScPop');
+    checkChunks(jpFontManifest.profiles?.['zh-CN']?.code?.chunks, 'ScCode');
+    checkChunks(jpFontManifest.profiles?.['zh-TW']?.hand?.chunks, 'TwHand');
+    checkChunks(jpFontManifest.profiles?.['zh-TW']?.standard?.chunks, 'TwSans');
+    checkChunks(jpFontManifest.profiles?.['zh-TW']?.pop?.chunks, 'TwPop');
+    checkChunks(jpFontManifest.profiles?.['zh-TW']?.code?.chunks, 'TwCode');
 
     expect(jpFontManifest.cascadiaCodeRangeIndex).toBeTypeOf('number');
     expect(jpFontManifest.cascadiaCodeRangeIndex!).toBeGreaterThanOrEqual(0);

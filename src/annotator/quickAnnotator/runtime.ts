@@ -1,10 +1,10 @@
 // Shared runtime state (Excalidraw API / prefs), language switching, toast, and native tool helpers.
 import { FONT_FAMILY } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
-import type { AppLang, CanvasBackupMetadata, Prefs } from '../../types/annotator';
+import type { AppLang, CanvasBackupMetadata, FontProfile, Prefs } from '../../types/annotator';
 import { EXCALIDRAW_SELECTORS, TESTID_TO_TOOL_TYPE } from '../../excalidraw/domContract';
 import { awaitPendingBackupTasks, loadCanvasBackupMeta } from '../../services/canvasBackupDb';
-import { createDefaultPrefs, resolvePreferJpFont, savePrefs } from '../../services/storageBridge';
+import { createDefaultPrefs, resolveFontProfile, savePrefs } from '../../services/storageBridge';
 import { silently } from '../../utils/common';
 import { applySakuttoFontOverrides, refreshSceneTextFonts } from '../jpGlyphOverride';
 import { REDACT_TOOL_CUSTOM_TYPE } from './constants';
@@ -138,7 +138,7 @@ export function applyLanguage(nextLang: AppLang): void {
     document.documentElement.lang = nextLang;
   }
   applySakuttoFontOverrides({
-    preferJpFont: resolvePreferJpFont(runtime.prefs),
+    fontProfile: resolveFontProfile(runtime.prefs),
     codeLigatures: runtime.prefs.codeLigatures,
   });
   void refreshSceneTextFonts(runtime.api);
@@ -147,22 +147,27 @@ export function applyLanguage(nextLang: AppLang): void {
   scheduleSync();
 }
 
-export function applyPreferJpFont(enabled: boolean): void {
-  runtime.prefs.preferJpFont = enabled;
+export function applyFontProfile(profile: FontProfile): void {
+  runtime.prefs.preferredFontProfile = profile;
+  runtime.prefs.preferJpFont = profile === 'ja';
   savePrefs(runtime.prefs);
   applySakuttoFontOverrides({
-    preferJpFont: enabled,
+    fontProfile: profile,
     codeLigatures: runtime.prefs.codeLigatures,
   });
   void refreshSceneTextFonts(runtime.api);
   notifyRuntimeChange();
 }
 
+export function applyPreferJpFont(enabled: boolean): void {
+  applyFontProfile(enabled ? 'ja' : 'default');
+}
+
 export function applyCodeLigatures(enabled: boolean): void {
   runtime.prefs.codeLigatures = enabled;
   savePrefs(runtime.prefs);
   applySakuttoFontOverrides({
-    preferJpFont: resolvePreferJpFont(runtime.prefs),
+    fontProfile: resolveFontProfile(runtime.prefs),
     codeLigatures: enabled,
   });
   void refreshSceneTextFonts(runtime.api, { targetFamilyIds: [FONT_FAMILY.Cascadia] });

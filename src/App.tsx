@@ -44,7 +44,7 @@ import {
   normalizeBoxSelectionMode,
   normalizeInputDevice,
   resolveDesktopUIMode,
-  resolvePreferJpFont,
+  resolveFontProfile,
   resolveTheme,
   sakuttoGetFormFactor,
   savePrefs,
@@ -89,7 +89,7 @@ export function App() {
         document.documentElement.dataset.exqTheme = resolveTheme(initResult.prefs.themeMode);
       }
       applySakuttoFontOverrides({
-        preferJpFont: resolvePreferJpFont(initResult.prefs),
+        fontProfile: resolveFontProfile(initResult.prefs),
         codeLigatures: initResult.prefs.codeLigatures,
       });
     }

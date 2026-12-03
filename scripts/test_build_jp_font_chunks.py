@@ -95,6 +95,30 @@ class BuildJpFontChunksTests(unittest.TestCase):
             self.assertIn("U+41-42", payload)
             self.assertIn("fonts/Test/sample.woff2", payload)
 
+    def test_multilingual_tier_builders_are_disjoint_and_cover_core_chars(self) -> None:
+        all_bmp = set(range(0x0020, 0xFFF0))
+        ko_l1, ko_l2 = mod.build_ks_x_1001_hangul_tiers(all_bmp)
+        self.assertEqual(len(ko_l1), 2350)
+        self.assertEqual(len(ko_l2), 11172 - 2350)
+        self.assertFalse(set(ko_l1).intersection(ko_l2))
+
+        sc_l1, sc_l2 = mod.build_gb2312_hanzi_tiers(all_bmp)
+        self.assertEqual(len(sc_l1), 3755)
+        self.assertGreaterEqual(len(sc_l2), 3008)
+        self.assertFalse(set(sc_l1).intersection(sc_l2))
+        self.assertIn(ord("国"), sc_l1)
+
+        tw_l1, tw_l2 = mod.build_big5_hanzi_tiers(all_bmp, max_rare=1600)
+        self.assertEqual(len(tw_l1), 5401)
+        self.assertGreaterEqual(len(tw_l2), 1600)
+        self.assertFalse(set(tw_l1).intersection(tw_l2))
+        self.assertIn(ord("灣"), tw_l1)
+        self.assertIn(ord("裡"), tw_l1)
+
+        tw_core = mod.build_core_symbols_for_charset("zh-TW", all_bmp)
+        self.assertIn(ord("ㄅ"), tw_core)
+        self.assertIn(ord("。"), tw_core)
+
 
 if __name__ == "__main__":
     unittest.main()

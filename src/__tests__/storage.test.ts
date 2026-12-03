@@ -35,6 +35,7 @@ import {
   persistSceneImmediately,
   resetPersistedFilesCache,
   resolveExportPreset,
+  resolveFontProfile,
   resolveTheme,
   savePrefs,
   scheduleScenePersist,
@@ -157,6 +158,25 @@ describe('storageBridge, filesDb & debounced persistence race prevention', () =>
 
     localStorage.setItem(LS_PREFS_KEY, JSON.stringify({ quickSaveMode: 'invalid-mode' }));
     expect(loadPrefs(localStorage).quickSaveMode).toBe('direct');
+  });
+
+  it('migrates legacy preferJpFont to preferredFontProfile and auto-resolves by UI language', () => {
+    expect(resolveFontProfile({ lang: 'en', preferredFontProfile: null })).toBe('default');
+    expect(resolveFontProfile({ lang: 'ja-JP', preferredFontProfile: null })).toBe('ja');
+    expect(resolveFontProfile({ lang: 'ko-KR', preferredFontProfile: null })).toBe('ko');
+    expect(resolveFontProfile({ lang: 'zh-CN', preferredFontProfile: null })).toBe('zh-CN');
+    expect(resolveFontProfile({ lang: 'zh-TW', preferredFontProfile: null })).toBe('zh-TW');
+
+    localStorage.setItem(LS_PREFS_KEY, JSON.stringify({ lang: 'en', preferJpFont: true }));
+    expect(loadPrefs(localStorage).preferredFontProfile).toBe('ja');
+
+    localStorage.setItem(LS_PREFS_KEY, JSON.stringify({ lang: 'ja-JP', preferJpFont: false }));
+    expect(loadPrefs(localStorage).preferredFontProfile).toBe('default');
+
+    localStorage.setItem(LS_PREFS_KEY, JSON.stringify({ lang: 'zh-TW', preferredFontProfile: 'ko' }));
+    const koPref = loadPrefs(localStorage);
+    expect(koPref.preferredFontProfile).toBe('ko');
+    expect(resolveFontProfile(koPref)).toBe('ko');
   });
 
   it('cancels pending debounced scene persist when instant reset runs within 250ms', async () => {

@@ -17,6 +17,7 @@ import io
 import json
 import pathlib
 import sys
+import tempfile
 from typing import Iterable
 
 from fontTools.pens.recordingPen import DecomposingRecordingPen
@@ -24,6 +25,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 REQUIRED_VERIFY_CODEPOINTS = {
     0x7F6E: "置",
@@ -40,7 +42,180 @@ REQUIRED_VERIFY_CODEPOINTS = {
     0x30A2: "ア",
 }
 
+REQUIRED_VERIFY_BY_CHARSET: dict[str, dict[int, str]] = {
+    "ja": REQUIRED_VERIFY_CODEPOINTS,
+    "ko": {
+        0xAC00: "가",
+        0xD55C: "한",
+        0xAE00: "글",
+    },
+    "zh-CN": {
+        0x6211: "我",
+        0x56FD: "国",
+        0x8BBE: "设",
+        0x7F6E: "置",
+        0x70B9: "点",
+        0x51FB: "击",
+        0x3002: "。",
+        0xFF0C: "，",
+    },
+    "zh-TW": {
+        0x81FA: "臺",
+        0x7063: "灣",
+        0x5B78: "學",
+        0x7FD2: "習",
+        0x5716: "圖",
+        0x9928: "館",
+        0x88E1: "裡",
+        0x9EDE: "點",
+        0x64CA: "擊",
+        0x5132: "儲",
+        0x3002: "。",
+        0xFF0C: "，",
+    },
+}
+
 WHITESPACE_KEEP_CPS = {0x0020, 0x00A0, 0x3000}
+
+
+def build_ks_x_1001_hangul_tiers(available_cps: set[int]) -> tuple[list[int], list[int]]:
+    """Return (ks_x_1001_hangul, extra_modern_hangul) codepoints."""
+    ks_hangul: list[int] = []
+    seen: set[int] = set()
+    for hi in range(0xB0, 0xFD):
+        for lo in range(0xA1, 0xFF):
+            try:
+                ch = bytes([hi, lo]).decode("euc-kr")
+            except UnicodeDecodeError:
+                continue
+            if len(ch) != 1:
+                continue
+            cp = ord(ch)
+            if 0xAC00 <= cp <= 0xD7A3 and cp in available_cps and cp not in seen:
+                seen.add(cp)
+                ks_hangul.append(cp)
+    extra_hangul = [cp for cp in range(0xAC00, 0xD7A4) if cp in available_cps and cp not in seen]
+    return ks_hangul, extra_hangul
+
+
+def build_gb2312_hanzi_tiers(available_cps: set[int]) -> tuple[list[int], list[int]]:
+    """Return (gb2312_level1, gb2312_level2_plus_common) Simplified Chinese Hanzi codepoints."""
+    level1: list[int] = []
+    level2: list[int] = []
+    seen: set[int] = set()
+    # GB2312: ku 16..55 = Level 1 (3,755), ku 56..87 = Level 2 (3,008)
+    for ku in range(16, 88):
+        for ten in range(1, 95):
+            try:
+                ch = bytes([ku + 0xA0, ten + 0xA0]).decode("gb2312")
+            except UnicodeDecodeError:
+                continue
+            if len(ch) != 1:
+                continue
+            cp = ord(ch)
+            if cp in seen or cp not in available_cps:
+                continue
+            seen.add(cp)
+            if ku <= 55:
+                level1.append(cp)
+            else:
+                level2.append(cp)
+    # Include essential modern SC characters outside GB2312 (e.g. colloquial / UI chars)
+    for ch in "嗯啰呗喵哒喔镕喆":
+        cp = ord(ch)
+        if cp in available_cps and cp not in seen:
+            seen.add(cp)
+            level2.append(cp)
+    return level1, level2
+
+
+def build_big5_hanzi_tiers(available_cps: set[int], max_rare: int = 1600) -> tuple[list[int], list[int]]:
+    """Return (big5_common_5401, big5_rare_subset) Traditional Chinese Hanzi codepoints."""
+    common: list[int] = []
+    rare: list[int] = []
+    seen: set[int] = set()
+    # Big5: 0xA440..0xC67E = Common (5,401; superset of Taiwan MOE 4,808), 0xC940..0xF9D5 = Rare
+    for hi in range(0xA4, 0xFA):
+        for lo in list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF)):
+            if hi == 0xC6 and lo > 0x7E:
+                continue
+            if 0xC7 <= hi <= 0xC8:
+                continue
+            if hi == 0xF9 and lo > 0xD5:
+                continue
+            try:
+                ch = bytes([hi, lo]).decode("big5")
+            except UnicodeDecodeError:
+                continue
+            if len(ch) != 1:
+                continue
+            cp = ord(ch)
+            if cp in seen or cp not in available_cps:
+                continue
+            if not (0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF):
+                continue
+            seen.add(cp)
+            if hi <= 0xC6:
+                common.append(cp)
+            elif len(rare) < max_rare:
+                rare.append(cp)
+    # Ensure essential Taiwan daily/colloquial chars are always included
+    for ch in "臺裡為啟群衛麵館點擊儲存鬱蔥響應瀏覽厝妳囉喔嗯":
+        cp = ord(ch)
+        if cp in available_cps and cp not in seen:
+            seen.add(cp)
+            rare.append(cp)
+    return common, rare
+
+
+def build_core_symbols_for_charset(charset: str, available_cps: set[int]) -> list[int]:
+    """Return non-Hanzi / non-Hangul-syllable core script & punctuation codepoints for the charset."""
+    if charset == "ja":
+        return build_core_kana_and_symbols(available_cps)
+    if charset == "ko":
+        ranges = [
+            (0x20A9, 0x20A9),  # Won sign ₩
+            (0x3000, 0x303F),  # CJK Symbols & Punctuation
+            (0x1100, 0x11FF),  # Hangul Jamo
+            (0x3130, 0x318F),  # Hangul Compatibility Jamo
+            (0xFF01, 0xFF60),  # Fullwidth ASCII & punctuation
+            (0xFFE0, 0xFFE6),  # Fullwidth currency/symbols (₩, ￥)
+        ]
+    elif charset == "zh-CN":
+        ranges = [
+            (0x2014, 0x2014),  # —
+            (0x2018, 0x2019),  # ‘’
+            (0x201C, 0x201D),  # “”
+            (0x2026, 0x2026),  # …
+            (0x3000, 0x303F),  # CJK Symbols & Punctuation
+            (0xFF01, 0xFF60),  # Fullwidth ASCII & punctuation
+            (0xFFE0, 0xFFE6),  # Fullwidth currency/symbols
+        ]
+    elif charset == "zh-TW":
+        ranges = [
+            (0x02C7, 0x02CB),  # Bopomofo tone marks (ˇ ˊ ˋ)
+            (0x02D9, 0x02D9),  # Bopomofo light tone dot (˙)
+            (0x2014, 0x2014),  # —
+            (0x2018, 0x2019),  # ‘’
+            (0x201C, 0x201D),  # “”
+            (0x2026, 0x2026),  # …
+            (0x3000, 0x303F),  # CJK Symbols & Punctuation
+            (0x3105, 0x312F),  # Bopomofo (注音符號)
+            (0xFE30, 0xFE4F),  # CJK Compatibility Forms (vertical/TW brackets)
+            (0xFF01, 0xFF60),  # Fullwidth ASCII & punctuation
+            (0xFFE0, 0xFFE6),  # Fullwidth currency/symbols
+        ]
+    else:
+        raise ValueError(f"Unsupported charset: {charset}")
+
+    cps: list[int] = []
+    seen: set[int] = set()
+    for start, end in ranges:
+        for cp in range(start, end + 1):
+            if cp in available_cps and cp not in seen:
+                seen.add(cp)
+                cps.append(cp)
+    return cps
 
 
 def build_jis_x_0208_kanji_tiers() -> tuple[list[int], list[int]]:
@@ -398,6 +573,24 @@ def main() -> int:
         help="Tag used in filename when --latin-only is set (default: latin)",
     )
     parser.add_argument(
+        "--charset",
+        choices=["ja", "ko", "zh-CN", "zh-TW"],
+        default="ja",
+        help="Target character set tiering strategy (default: ja)",
+    )
+    parser.add_argument(
+        "--vf-wght",
+        type=int,
+        default=0,
+        help="Instantiate Variable Font weight axis (e.g. 600) before subsetting",
+    )
+    parser.add_argument(
+        "--max-rare",
+        type=int,
+        default=1600,
+        help="Max Tier-2 rare chars for zh-TW Big5 Rare subset (default: 1600)",
+    )
+    parser.add_argument(
         "--strict-jis-count",
         action="store_true",
         help="Require exact JIS X 0208 L1=2965 and L2=3390 counts",
@@ -445,6 +638,34 @@ def main() -> int:
         print(f"ERROR: Source font not found: {src_path}", file=sys.stderr)
         return 1
 
+    temp_vf_dir: tempfile.TemporaryDirectory[str] | None = None
+    effective_src_path = src_path
+    if args.vf_wght > 0:
+        vf_font = TTFont(str(src_path))
+        if "fvar" not in vf_font:
+            vf_font.close()
+            print(f"ERROR: --vf-wght {args.vf_wght} requested but source font has no fvar table", file=sys.stderr)
+            return 1
+        static_font = instantiateVariableFont(vf_font, {"wght": args.vf_wght}, inplace=False)
+        vf_font.close()
+        temp_vf_dir = tempfile.TemporaryDirectory()
+        effective_src_path = pathlib.Path(temp_vf_dir.name) / f"instantiated-w{args.vf_wght}{src_path.suffix}"
+        static_font.save(str(effective_src_path))
+        static_font.close()
+
+    try:
+        return _run_build_with_source(args, effective_src_path, prefix, out_dir)
+    finally:
+        if temp_vf_dir is not None:
+            temp_vf_dir.cleanup()
+
+
+def _run_build_with_source(
+    args: argparse.Namespace,
+    src_path: pathlib.Path,
+    prefix: str,
+    out_dir: pathlib.Path,
+) -> int:
     probe = TTFont(str(src_path))
     upm = probe["head"].unitsPerEm
     asc = probe["hhea"].ascender
@@ -485,7 +706,9 @@ def main() -> int:
         print(f"[build-jp-font-chunks] Generated latin-only {filename} ({len(latin_cps)} chars, {len(woff2_bytes) / 1024:.1f} KB) in {out_dir}")
         return 0
 
-    for cp, ch in REQUIRED_VERIFY_CODEPOINTS.items():
+    charset = args.charset
+    required_verify = REQUIRED_VERIFY_BY_CHARSET[charset]
+    for cp, ch in required_verify.items():
         if cp not in valid_cps:
             print(f"ERROR: Required glyph {ch} (U+{cp:04X}) missing or empty in source font", file=sys.stderr)
             return 1
@@ -497,10 +720,29 @@ def main() -> int:
     )
     latin_set = set(latin_cps)
 
-    core_cps = [cp for cp in build_core_kana_and_symbols(valid_cps) if cp not in latin_set]
+    core_cps = [cp for cp in build_core_symbols_for_charset(charset, valid_cps) if cp not in latin_set]
     core_set = set(core_cps)
 
-    level1_raw, level2_raw = build_jis_x_0208_kanji_tiers()
+    if charset == "ja":
+        level1_raw, level2_raw = build_jis_x_0208_kanji_tiers()
+        core_tag, t1_tag, t2_tag = "kana", "jis1", "jis2"
+        t2_chunk_size = args.kanji_per_chunk
+    elif charset == "ko":
+        level1_raw, level2_raw = build_ks_x_1001_hangul_tiers(valid_cps)
+        core_tag, t1_tag, t2_tag = "jamo", "ks1", "han2"
+        t2_chunk_size = max(args.kanji_per_chunk, 240)
+    elif charset == "zh-CN":
+        level1_raw, level2_raw = build_gb2312_hanzi_tiers(valid_cps)
+        core_tag, t1_tag, t2_tag = "sym", "gb1", "gb2"
+        t2_chunk_size = args.kanji_per_chunk
+    elif charset == "zh-TW":
+        level1_raw, level2_raw = build_big5_hanzi_tiers(valid_cps, max_rare=args.max_rare)
+        core_tag, t1_tag, t2_tag = "bopo", "big5c", "big5r"
+        t2_chunk_size = args.kanji_per_chunk
+    else:
+        print(f"ERROR: Unsupported charset: {charset}", file=sys.stderr)
+        return 1
+
     level1_cps = [cp for cp in level1_raw if cp in valid_cps and cp not in latin_set and cp not in core_set]
     level1_set = set(level1_cps)
     level2_cps = [
@@ -509,26 +751,36 @@ def main() -> int:
         if cp in valid_cps and cp not in latin_set and cp not in core_set and cp not in level1_set
     ]
 
-    if args.strict_jis_count and (len(level1_cps) != 2965 or len(level2_cps) != 3390):
-        print(
-            f"ERROR: Unexpected JIS X 0208 kanji count (L1={len(level1_cps)}, L2={len(level2_cps)})",
-            file=sys.stderr,
-        )
+    if charset == "ja":
+        if args.strict_jis_count and (len(level1_cps) != 2965 or len(level2_cps) != 3390):
+            print(
+                f"ERROR: Unexpected JIS X 0208 kanji count (L1={len(level1_cps)}, L2={len(level2_cps)})",
+                file=sys.stderr,
+            )
+            return 1
+        if len(level1_cps) < 2500:
+            print(f"ERROR: Too few JIS Level-1 kanji in source font (L1={len(level1_cps)})", file=sys.stderr)
+            return 1
+    elif charset == "ko" and len(level1_cps) < 2300:
+        print(f"ERROR: Too few KS X 1001 Hangul syllables in source font (L1={len(level1_cps)})", file=sys.stderr)
         return 1
-
-    if len(level1_cps) < 2500:
-        print(f"ERROR: Too few JIS Level-1 kanji in source font (L1={len(level1_cps)})", file=sys.stderr)
+    elif charset == "zh-CN" and len(level1_cps) < 3500:
+        print(f"ERROR: Too few GB2312 Level-1 Hanzi in source font (L1={len(level1_cps)})", file=sys.stderr)
+        return 1
+    elif charset == "zh-TW" and len(level1_cps) < 5000:
+        print(f"ERROR: Too few Big5 Common Hanzi in source font (L1={len(level1_cps)})", file=sys.stderr)
         return 1
 
     # Build strictly disjoint chunk groups
     chunk_groups: list[tuple[str, list[int]]] = []
     if latin_cps:
         chunk_groups.append(("latin", latin_cps))
-    chunk_groups.append(("kana", core_cps))
+    if core_cps:
+        chunk_groups.append((core_tag, core_cps))
     for i, grp in enumerate(chunk_list(level1_cps, args.kanji_per_chunk)):
-        chunk_groups.append((f"jis1-{i:02d}", grp))
-    for i, grp in enumerate(chunk_list(level2_cps, args.kanji_per_chunk)):
-        chunk_groups.append((f"jis2-{i:02d}", grp))
+        chunk_groups.append((f"{t1_tag}-{i:02d}", grp))
+    for i, grp in enumerate(chunk_list(level2_cps, t2_chunk_size)):
+        chunk_groups.append((f"{t2_tag}-{i:02d}", grp))
 
     # Assert strict disjointness
     all_assigned: set[int] = set()
@@ -539,7 +791,7 @@ def main() -> int:
             return 1
         all_assigned.update(grp)
 
-    for cp, ch in REQUIRED_VERIFY_CODEPOINTS.items():
+    for cp, ch in required_verify.items():
         if cp not in all_assigned:
             print(f"ERROR: Required glyph {ch} (U+{cp:04X}) not assigned to any chunk", file=sys.stderr)
             return 1
