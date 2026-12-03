@@ -2,6 +2,7 @@ import type { BinaryFiles } from '@excalidraw/excalidraw/types';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 
 export type AppLang = 'en' | 'ja-JP' | 'ko-KR' | 'zh-CN' | 'zh-TW';
+export type FontProfile = 'default' | 'ja' | 'ko' | 'zh-CN' | 'zh-TW';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type ExportFormat = 'png' | 'svg';
@@ -71,6 +72,7 @@ export interface Prefs {
   inputDevice: InputDevicePref;
   stylesPanelMode: StylesPanelPref;
   quickSaveMode: QuickSaveModePref;
+  preferredFontProfile: FontProfile | null;
   preferJpFont: boolean | null;
   codeLigatures: boolean;
   exportOpts: ExportOpts;
@@ -78,7 +80,24 @@ export interface Prefs {
   redactOpts: RedactOpts;
 }
 
-export type CjkLang = 'ja' | 'jaStandard' | 'jaPop' | 'jaCode' | 'ko' | 'zh';
+export type CjkLang =
+  | 'ja'
+  | 'jaStandard'
+  | 'jaPop'
+  | 'jaCode'
+  | 'koHand'
+  | 'koStandard'
+  | 'koPop'
+  | 'koCode'
+  | 'zhCnStandard'
+  | 'zhCnPop'
+  | 'zhCnCode'
+  | 'zhTwHand'
+  | 'zhTwStandard'
+  | 'zhTwPop'
+  | 'zhTwCode'
+  | 'ko'
+  | 'zh';
 export type CjkSetStatus = 'uninstalled' | 'downloading' | 'deleting' | 'installed';
 
 export interface CjkFontSetMeta {
@@ -100,6 +119,14 @@ export interface FontPackManifest {
   chunks: JpFontChunkRef[];
 }
 
+export interface LangFontProfileManifest {
+  hand?: FontPackManifest;
+  standard?: FontPackManifest;
+  pop?: FontPackManifest;
+  code?: FontPackManifest;
+  codeLgLatin?: JpFontChunkRef;
+}
+
 export interface JpFontManifest {
   ranges?: string[];
   chunks: JpFontChunkRef[];
@@ -111,4 +138,5 @@ export interface JpFontManifest {
   cascadiaMono?: JpFontChunkRef;
   cascadiaCodeRangeIndex?: number;
   cascadiaCodeRange?: string;
+  profiles?: Partial<Record<'ko' | 'zh-CN' | 'zh-TW', LangFontProfileManifest>>;
 }

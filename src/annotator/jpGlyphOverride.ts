@@ -1,7 +1,7 @@
 import { CaptureUpdateAction, FONT_FAMILY } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import rawJpManifest from '../generated/jpFontManifest.json';
-import type { JpFontChunkRef, JpFontManifest } from '../types/annotator';
+import type { FontProfile, JpFontChunkRef, JpFontManifest } from '../types/annotator';
 import {
   clearLoadedFontCacheForFamilies,
   enableCascadiaFontInRegistry,
@@ -39,11 +39,11 @@ function resolveCascadiaCodeRange(manifest: JpFontManifest): string {
 
 interface RegistryOverrideState {
   snapshots: Map<number, ExcalidrawFontFaceLike[]>;
-  lastApplied: { preferJpFont: boolean; codeLigatures: boolean } | null;
+  lastApplied: { fontProfile: FontProfile; codeLigatures: boolean } | null;
 }
 
 let registryStates = new WeakMap<RegisteredFontsMap, RegistryOverrideState>();
-let cachedJpCodePointSet: Set<number> | null = null;
+let cachedCoveredCodePoints = new Map<string, Set<number>>();
 let cachedMeasureCtx: CanvasRenderingContext2D | null | undefined;
 let activeRefreshToken = 0;
 
@@ -56,18 +56,77 @@ function getRegistryState(targetFonts: RegisteredFontsMap): RegistryOverrideStat
   return state;
 }
 
-function getJpCoveredCodePoints(manifest: JpFontManifest = jpFontManifest): Set<number> {
-  if (manifest === jpFontManifest && cachedJpCodePointSet) {
-    return cachedJpCodePointSet;
+function getProfileHandChunks(profile: FontProfile, manifest: JpFontManifest): readonly JpFontChunkRef[] {
+  if (profile === 'ja') return manifest.chunks;
+  if (profile === 'ko') return manifest.profiles?.ko?.hand?.chunks ?? [];
+  if (profile === 'zh-TW') return manifest.profiles?.['zh-TW']?.hand?.chunks ?? [];
+  return [];
+}
+
+function getProfileStandardChunks(profile: FontProfile, manifest: JpFontManifest): readonly JpFontChunkRef[] {
+  if (profile === 'ja') return manifest.bizUdpGothic?.chunks ?? [];
+  if (profile === 'ko') return manifest.profiles?.ko?.standard?.chunks ?? [];
+  if (profile === 'zh-CN') return manifest.profiles?.['zh-CN']?.standard?.chunks ?? [];
+  if (profile === 'zh-TW') return manifest.profiles?.['zh-TW']?.standard?.chunks ?? [];
+  return [];
+}
+
+function getProfilePopChunks(profile: FontProfile, manifest: JpFontManifest): readonly JpFontChunkRef[] {
+  if (profile === 'ja') return manifest.mochiyPop?.chunks ?? [];
+  if (profile === 'ko') return manifest.profiles?.ko?.pop?.chunks ?? [];
+  if (profile === 'zh-CN') return manifest.profiles?.['zh-CN']?.pop?.chunks ?? [];
+  if (profile === 'zh-TW') return manifest.profiles?.['zh-TW']?.pop?.chunks ?? [];
+  return [];
+}
+
+function getProfileCodePack(
+  profile: FontProfile,
+  manifest: JpFontManifest,
+): { chunks: readonly JpFontChunkRef[]; lgLatin?: JpFontChunkRef } {
+  if (profile === 'ja') {
+    return {
+      chunks: manifest.sakuttoCode?.chunks ?? [],
+      lgLatin: manifest.sakuttoCodeLgLatin,
+    };
+  }
+  if (profile === 'ko') {
+    return {
+      chunks: manifest.profiles?.ko?.code?.chunks ?? [],
+      lgLatin: manifest.profiles?.ko?.codeLgLatin,
+    };
+  }
+  if (profile === 'zh-CN') {
+    return {
+      chunks: manifest.profiles?.['zh-CN']?.code?.chunks ?? [],
+      lgLatin: manifest.profiles?.['zh-CN']?.codeLgLatin,
+    };
+  }
+  if (profile === 'zh-TW') {
+    return {
+      chunks: manifest.profiles?.['zh-TW']?.code?.chunks ?? [],
+      lgLatin: manifest.profiles?.['zh-TW']?.codeLgLatin,
+    };
+  }
+  return { chunks: [] };
+}
+
+function getCoveredCodePointsForChunks(
+  cacheKey: string,
+  chunks: readonly JpFontChunkRef[],
+  manifest: JpFontManifest,
+): Set<number> {
+  if (manifest === jpFontManifest) {
+    const cached = cachedCoveredCodePoints.get(cacheKey);
+    if (cached) return cached;
   }
   const covered = new Set<number>();
-  for (const chunk of manifest.chunks) {
+  for (const chunk of chunks) {
     for (const cp of parseUnicodeRangeToSet(resolveChunkRange(chunk, manifest))) {
       covered.add(cp);
     }
   }
   if (manifest === jpFontManifest) {
-    cachedJpCodePointSet = covered;
+    cachedCoveredCodePoints.set(cacheKey, covered);
   }
   return covered;
 }
@@ -190,49 +249,50 @@ function augmentFacesWithDisjointJp(
 
 function buildXiaolaiFaces(
   snapshot: readonly ExcalidrawFontFaceLike[],
-  preferJpFont: boolean,
+  fontProfile: FontProfile,
   manifest: JpFontManifest,
   baseUrl?: string,
 ): { faces: ExcalidrawFontFaceLike[]; jpFaceCount: number } {
-  if (!preferJpFont) {
+  const handChunks = getProfileHandChunks(fontProfile, manifest);
+  if (handChunks.length === 0) {
     return { faces: [...snapshot], jpFaceCount: 0 };
   }
-  const jpCodePoints = getJpCoveredCodePoints(manifest);
+  const overrideCodePoints = getCoveredCodePointsForChunks(`hand:${fontProfile}`, handChunks, manifest);
   const trimmedXiaolaiFaces: ExcalidrawFontFaceLike[] = [];
   for (const face of snapshot) {
-    const trimmedRange = subtractUnicodeRange(face.fontFace?.unicodeRange, jpCodePoints);
+    const trimmedRange = subtractUnicodeRange(face.fontFace?.unicodeRange, overrideCodePoints);
     if (!trimmedRange) continue;
     trimmedXiaolaiFaces.push(
       createFontFaceEntry(XIAOLAI_FAMILY_NAME, face.urls as Array<URL | string>, trimmedRange),
     );
   }
-  const jpFaces = manifest.chunks.map((chunk) =>
+  const overrideFaces = handChunks.map((chunk) =>
     createFontFaceEntry(
       XIAOLAI_FAMILY_NAME,
       [resolveFontAssetUrl(chunk.file, baseUrl)],
       resolveChunkRange(chunk, manifest),
     ),
   );
-  return { faces: [...trimmedXiaolaiFaces, ...jpFaces], jpFaceCount: jpFaces.length };
+  return { faces: [...trimmedXiaolaiFaces, ...overrideFaces], jpFaceCount: overrideFaces.length };
 }
 
 function buildCascadiaFaces(
   snapshot: readonly ExcalidrawFontFaceLike[],
-  { preferJpFont, codeLigatures }: { preferJpFont: boolean; codeLigatures: boolean },
+  { fontProfile, codeLigatures }: { fontProfile: FontProfile; codeLigatures: boolean },
   manifest: JpFontManifest,
   baseUrl?: string,
 ): ExcalidrawFontFaceLike[] {
-  const sakuttoChunks = manifest.sakuttoCode?.chunks ?? [];
-  if (preferJpFont && (sakuttoChunks.length > 0 || manifest.sakuttoCodeLgLatin)) {
-    const regularLatin = sakuttoChunks.find((chunk) => /-00-latin-/i.test(chunk.file));
+  const { chunks: codeChunks, lgLatin } = getProfileCodePack(fontProfile, manifest);
+  if (fontProfile !== 'default' && (codeChunks.length > 0 || lgLatin)) {
+    const regularLatin = codeChunks.find((chunk) => /-00-latin-/i.test(chunk.file));
     const chosenLatin =
-      codeLigatures && manifest.sakuttoCodeLgLatin
-        ? manifest.sakuttoCodeLgLatin
-        : (regularLatin ?? manifest.sakuttoCodeLgLatin);
+      codeLigatures && lgLatin
+        ? lgLatin
+        : (regularLatin ?? lgLatin);
     const chosenLatinRange = chosenLatin ? resolveChunkRange(chosenLatin, manifest) : '';
     const cjkChunks = regularLatin
-      ? sakuttoChunks.filter((chunk) => chunk !== regularLatin)
-      : sakuttoChunks;
+      ? codeChunks.filter((chunk) => chunk !== regularLatin)
+      : codeChunks;
     const latinExcluded = chosenLatinRange
       ? parseUnicodeRangeToSet(chosenLatinRange)
       : new Set<number>();
@@ -311,7 +371,7 @@ function snapshotAndSwapSlot(
 
 export function resetJpGlyphOverrideStateForTests(): void {
   registryStates = new WeakMap();
-  cachedJpCodePointSet = null;
+  cachedCoveredCodePoints = new Map();
   cachedMeasureCtx = undefined;
   activeRefreshToken = 0;
 }
@@ -324,16 +384,18 @@ export interface SakuttoFontOverrideOptions {
 }
 
 /**
- * Configures all 5 active SakuttoDraw font slots (Excalifont/Xiaolai, Nunito->BIZ UDPGothic Bold,
- * Lilita One+Mochiy Pop P One, Cascadia->SakuttoCode/SakuttoCodeLG, Comic Shanns Narrow500+SetoJP)
- * with strictly disjoint `unicode-range` descriptors and clean restore when disabled.
+ * Configures all 5 active SakuttoDraw font slots (Excalifont/Xiaolai, Normal, Pop, Code,
+ * and Code Hand-drawn) for the active `fontProfile` with strictly disjoint `unicode-range`
+ * descriptors and clean restore when set to `'default'`.
  */
 export function applySakuttoFontOverrides(
   {
+    fontProfile: rawFontProfile,
     preferJpFont,
     codeLigatures = true,
   }: {
-    preferJpFont: boolean;
+    fontProfile?: FontProfile;
+    preferJpFont?: boolean;
     codeLigatures?: boolean;
   },
   {
@@ -348,6 +410,7 @@ export function applySakuttoFontOverrides(
   jpFaceCount: number;
   xiaolaiFaceCount: number;
 } {
+  const fontProfile: FontProfile = rawFontProfile ?? (preferJpFont ? 'ja' : 'default');
   const targetFonts = registeredFonts ?? getDefaultRegisteredFonts();
   if (!targetFonts) {
     return { applied: false, xiaolaiTotal: 0, jpFaceCount: 0, xiaolaiFaceCount: 0 };
@@ -360,11 +423,11 @@ export function applySakuttoFontOverrides(
   const xiaolaiId = findXiaolaiFamilyId(targetFonts);
   let xiaolaiApplied = xiaolaiId !== null;
   let xiaolaiTotal = xiaolaiId !== null ? (targetFonts.get(xiaolaiId)?.fontFaces.length ?? 0) : 0;
-  let jpFaceCount = preferJpFont ? manifest.chunks.length : 0;
+  let jpFaceCount = getProfileHandChunks(fontProfile, manifest).length;
 
   if (
     prevState &&
-    prevState.preferJpFont === preferJpFont &&
+    prevState.fontProfile === fontProfile &&
     prevState.codeLigatures === codeLigatures
   ) {
     return {
@@ -375,16 +438,16 @@ export function applySakuttoFontOverrides(
     };
   }
 
-  const swapJpSlots = !prevState || prevState.preferJpFont !== preferJpFont;
-  const swapCascadiaSlot = swapJpSlots || prevState.codeLigatures !== codeLigatures;
-  const bizChunks = manifest.bizUdpGothic?.chunks ?? [];
-  const mochiyChunks = manifest.mochiyPop?.chunks ?? [];
+  const swapProfileSlots = !prevState || prevState.fontProfile !== fontProfile;
+  const swapCascadiaSlot = swapProfileSlots || prevState.codeLigatures !== codeLigatures;
+  const standardChunks = getProfileStandardChunks(fontProfile, manifest);
+  const popChunks = getProfilePopChunks(fontProfile, manifest);
   const comicMono500Chunks = manifest.comicShannsMono500?.chunks ?? [];
 
-  if (swapJpSlots) {
+  if (swapProfileSlots) {
     if (xiaolaiId !== null) {
       const res = snapshotAndSwapSlot(targetFonts, state.snapshots, xiaolaiId, fontFaceSet, (snapshot) => {
-        const built = buildXiaolaiFaces(snapshot, preferJpFont, manifest, baseUrl);
+        const built = buildXiaolaiFaces(snapshot, fontProfile, manifest, baseUrl);
         jpFaceCount = built.jpFaceCount;
         return built.faces;
       });
@@ -392,24 +455,22 @@ export function applySakuttoFontOverrides(
       xiaolaiTotal = res.totalFaces;
     }
 
-    if (bizChunks.length > 0) {
-      snapshotAndSwapSlot(targetFonts, state.snapshots, FONT_FAMILY.Nunito, fontFaceSet, (snapshot) =>
-        preferJpFont
-          ? bizChunks.map((chunk) =>
-              createFontFaceEntry('Nunito', [resolveFontAssetUrl(chunk.file, baseUrl)], resolveChunkRange(chunk, manifest), '100 900'),
-            )
-          : [...snapshot],
-      );
-    }
+    snapshotAndSwapSlot(targetFonts, state.snapshots, FONT_FAMILY.Nunito, fontFaceSet, (snapshot) =>
+      fontProfile !== 'default' && standardChunks.length > 0
+        ? standardChunks.map((chunk) =>
+            createFontFaceEntry('Nunito', [resolveFontAssetUrl(chunk.file, baseUrl)], resolveChunkRange(chunk, manifest), '100 900'),
+          )
+        : [...snapshot],
+    );
 
-    if (mochiyChunks.length > 0) {
-      snapshotAndSwapSlot(targetFonts, state.snapshots, FONT_FAMILY['Lilita One'], fontFaceSet, (snapshot) =>
-        preferJpFont ? augmentFacesWithDisjointJp('Lilita One', snapshot, mochiyChunks, manifest, baseUrl) : [...snapshot],
-      );
-    }
+    snapshotAndSwapSlot(targetFonts, state.snapshots, FONT_FAMILY['Lilita One'], fontFaceSet, (snapshot) =>
+      fontProfile !== 'default' && popChunks.length > 0
+        ? augmentFacesWithDisjointJp('Lilita One', snapshot, popChunks, manifest, baseUrl)
+        : [...snapshot],
+    );
 
     snapshotAndSwapSlot(targetFonts, state.snapshots, FONT_FAMILY['Comic Shanns'], fontFaceSet, (snapshot) => {
-      if (!preferJpFont) return [...snapshot];
+      if (fontProfile === 'default') return [...snapshot];
       const baseWeight = resolveSlotWeight(snapshot);
       const baseFaces =
         comicMono500Chunks.length > 0
@@ -422,17 +483,35 @@ export function applySakuttoFontOverrides(
               ),
             )
           : snapshot;
-      return augmentFacesWithDisjointJp('Comic Shanns', baseFaces, manifest.chunks, manifest, baseUrl);
+
+      if (fontProfile === 'ja' || fontProfile === 'zh-TW') {
+        const handChunks = getProfileHandChunks(fontProfile, manifest);
+        return augmentFacesWithDisjointJp('Comic Shanns', baseFaces, handChunks, manifest, baseUrl);
+      }
+
+      // ko & zh-CN share existing local Xiaolai CJK/Hangul chunks (0 extra bytes) with disjoint ranges
+      const xiaolaiSnapshot = xiaolaiId !== null ? state.snapshots.get(xiaolaiId) : undefined;
+      if (!xiaolaiSnapshot || xiaolaiSnapshot.length === 0) return [...baseFaces];
+      const baseCovered = extractCoveredCodePoints(baseFaces);
+      const sharedXiaolaiFaces: ExcalidrawFontFaceLike[] = [];
+      for (const face of xiaolaiSnapshot) {
+        const range = subtractUnicodeRange(face.fontFace?.unicodeRange, baseCovered);
+        if (!range) continue;
+        sharedXiaolaiFaces.push(
+          createFontFaceEntry('Comic Shanns', face.urls as Array<URL | string>, range, baseWeight),
+        );
+      }
+      return [...baseFaces, ...sharedXiaolaiFaces];
     });
   }
 
   if (swapCascadiaSlot) {
     snapshotAndSwapSlot(targetFonts, state.snapshots, FONT_FAMILY.Cascadia, fontFaceSet, (snapshot) =>
-      buildCascadiaFaces(snapshot, { preferJpFont, codeLigatures }, manifest, baseUrl),
+      buildCascadiaFaces(snapshot, { fontProfile, codeLigatures }, manifest, baseUrl),
     );
   }
 
-  state.lastApplied = { preferJpFont, codeLigatures };
+  state.lastApplied = { fontProfile, codeLigatures };
 
   return {
     applied: xiaolaiApplied,

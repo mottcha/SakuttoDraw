@@ -771,8 +771,8 @@
 }
 .exq-font-seg-track {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
   padding: 3px;
   border-radius: 8px;
   background: var(--color-surface-low, rgba(128, 128, 148, 0.12));
@@ -785,15 +785,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 8px;
+  height: 27px;
+  padding: 0 4px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--exq-text-secondary);
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
 }

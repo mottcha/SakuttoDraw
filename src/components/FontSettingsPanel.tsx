@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { AppLang, CjkLang } from '../types/annotator';
+import type { AppLang, CjkLang, FontProfile } from '../types/annotator';
 import { cjkFontManifest, formatBytesToMB } from '../annotator/cjkFontManager';
-import { applyCodeLigatures, applyPreferJpFont, runtime } from '../annotator/quickAnnotator/runtime';
+import { applyCodeLigatures, applyFontProfile, runtime } from '../annotator/quickAnnotator/runtime';
 import { EXCALIDRAW_SELECTORS } from '../excalidraw/domContract';
 import { getMessages, type MessageCatalog } from '../i18n/messages';
-import { resolvePreferJpFont } from '../services/storageBridge';
+import { resolveFontProfile } from '../services/storageBridge';
 import { Icon } from './Icon';
 import {
   getExcalidrawPortalTarget,
@@ -22,58 +22,120 @@ import { closeExcalidrawMainMenu, useMainMenuSubmenuDismiss } from './useOutside
 
 type FontSlotId = 'hand-drawn' | 'normal' | 'pop' | 'code' | 'code-hand';
 
+const FONT_PROFILE_ORDER: readonly FontProfile[] = ['default', 'ja', 'ko', 'zh-CN', 'zh-TW'] as const;
+
+type SlotPackAction =
+  | { kind: 'pack'; pack: CjkLang }
+  | { kind: 'shared'; sharedPack: CjkLang }
+  | { kind: 'default-cjk' }
+  | { kind: 'builtin' };
+
 interface FontSlotDef {
   id: FontSlotId;
-  packWhenJp: CjkLang;
   renderIcon: () => ReactNode;
   getLabel: (t: MessageCatalog) => string;
-  getSubtitle: (preferJp: boolean, codeLigatures: boolean) => string;
+  getSubtitle: (profile: FontProfile, codeLigatures: boolean) => string;
+  getPackAction: (profile: FontProfile) => SlotPackAction;
 }
 
 const FONT_SLOT_DEFS: readonly FontSlotDef[] = [
   {
     id: 'hand-drawn',
-    packWhenJp: 'ja',
     renderIcon: () => <Icon name="fontSettings" size={13} strokeWidth={2} />,
     getLabel: (t) => t.fontLabelHandDrawn,
-    getSubtitle: (preferJp) => (preferJp ? 'Excalifont + SetoJP' : 'Excalifont + Xiaolai'),
+    getSubtitle: (profile) => {
+      if (profile === 'ja') return 'Excalifont + SetoJP';
+      if (profile === 'ko') return 'Excalifont + Gaegu Bold';
+      if (profile === 'zh-TW') return 'Excalifont + SakuttoTwHand';
+      return 'Excalifont + Xiaolai';
+    },
+    getPackAction: (profile) => {
+      if (profile === 'ja') return { kind: 'pack', pack: 'ja' };
+      if (profile === 'ko') return { kind: 'pack', pack: 'koHand' };
+      if (profile === 'zh-CN') return { kind: 'pack', pack: 'zh' };
+      if (profile === 'zh-TW') return { kind: 'pack', pack: 'zhTwHand' };
+      return { kind: 'default-cjk' };
+    },
   },
   {
     id: 'normal',
-    packWhenJp: 'jaStandard',
     renderIcon: () => <span className="exq-font-slot-glyph">A</span>,
     getLabel: (t) => t.fontLabelNormal,
-    getSubtitle: (preferJp) => (preferJp ? 'BIZ UDPGothic Bold' : 'Nunito'),
+    getSubtitle: (profile) => {
+      if (profile === 'ja') return 'BIZ UDPGothic Bold';
+      if (profile === 'ko') return 'SakuttoKoSans (Pretendard 600)';
+      if (profile === 'zh-CN') return 'Noto Sans SC SemiBold';
+      if (profile === 'zh-TW') return 'Noto Sans TC SemiBold';
+      return 'Nunito';
+    },
+    getPackAction: (profile) => {
+      if (profile === 'ja') return { kind: 'pack', pack: 'jaStandard' };
+      if (profile === 'ko') return { kind: 'pack', pack: 'koStandard' };
+      if (profile === 'zh-CN') return { kind: 'pack', pack: 'zhCnStandard' };
+      if (profile === 'zh-TW') return { kind: 'pack', pack: 'zhTwStandard' };
+      return { kind: 'builtin' };
+    },
   },
   {
     id: 'pop',
-    packWhenJp: 'jaPop',
     renderIcon: () => (
       <span className="exq-font-slot-glyph" style={{ fontWeight: 800 }}>
         H
       </span>
     ),
     getLabel: (t) => t.fontLabelPop,
-    getSubtitle: (preferJp) => (preferJp ? 'Lilita One + Mochiy Pop P One' : 'Lilita One'),
+    getSubtitle: (profile) => {
+      if (profile === 'ja') return 'Lilita One + Mochiy Pop P One';
+      if (profile === 'ko') return 'Lilita One + Jua';
+      if (profile === 'zh-CN') return 'Lilita One + SakuttoScPop';
+      if (profile === 'zh-TW') return 'Lilita One + GenSenRounded2 TW';
+      return 'Lilita One';
+    },
+    getPackAction: (profile) => {
+      if (profile === 'ja') return { kind: 'pack', pack: 'jaPop' };
+      if (profile === 'ko') return { kind: 'pack', pack: 'koPop' };
+      if (profile === 'zh-CN') return { kind: 'pack', pack: 'zhCnPop' };
+      if (profile === 'zh-TW') return { kind: 'pack', pack: 'zhTwPop' };
+      return { kind: 'builtin' };
+    },
   },
   {
     id: 'code',
-    packWhenJp: 'jaCode',
     renderIcon: () => <Icon name="code" size={13} strokeWidth={1.9} />,
     getLabel: (t) => t.fontLabelCode,
-    getSubtitle: (preferJp, codeLigatures) => {
-      if (preferJp) {
-        return codeLigatures ? 'SakuttoCode LG' : 'SakuttoCode';
-      }
+    getSubtitle: (profile, codeLigatures) => {
+      if (profile === 'ja') return codeLigatures ? 'SakuttoCode LG' : 'SakuttoCode';
+      if (profile === 'ko') return codeLigatures ? 'SakuttoKoCode LG' : 'SakuttoKoCode';
+      if (profile === 'zh-CN') return codeLigatures ? 'Sarasa Mono SC' : 'Sarasa Fixed SC';
+      if (profile === 'zh-TW') return codeLigatures ? 'Sarasa Mono TC' : 'Sarasa Fixed TC';
       return codeLigatures ? 'Cascadia Code' : 'Cascadia Mono';
+    },
+    getPackAction: (profile) => {
+      if (profile === 'ja') return { kind: 'pack', pack: 'jaCode' };
+      if (profile === 'ko') return { kind: 'pack', pack: 'koCode' };
+      if (profile === 'zh-CN') return { kind: 'pack', pack: 'zhCnCode' };
+      if (profile === 'zh-TW') return { kind: 'pack', pack: 'zhTwCode' };
+      return { kind: 'builtin' };
     },
   },
   {
     id: 'code-hand',
-    packWhenJp: 'ja',
     renderIcon: () => <Icon name="code" size={13} strokeWidth={1.9} />,
     getLabel: (t) => t.fontLabelCodeHandDrawn,
-    getSubtitle: (preferJp) => (preferJp ? 'Comic Shanns (1:2) + SetoJP' : 'Comic Shanns'),
+    getSubtitle: (profile) => {
+      if (profile === 'ja') return 'Comic Shanns (1:2) + SetoJP';
+      if (profile === 'ko') return 'Comic Shanns (1:2) + Xiaolai';
+      if (profile === 'zh-CN') return 'Comic Shanns (1:2) + Xiaolai';
+      if (profile === 'zh-TW') return 'Comic Shanns (1:2) + SakuttoTwHand';
+      return 'Comic Shanns';
+    },
+    getPackAction: (profile) => {
+      if (profile === 'ja') return { kind: 'shared', sharedPack: 'ja' };
+      if (profile === 'ko') return { kind: 'pack', pack: 'ko' };
+      if (profile === 'zh-CN') return { kind: 'shared', sharedPack: 'zh' };
+      if (profile === 'zh-TW') return { kind: 'shared', sharedPack: 'zhTwHand' };
+      return { kind: 'builtin' };
+    },
   },
 ] as const;
 
@@ -132,6 +194,60 @@ const FONT_CREDITS: readonly FontCreditEntry[] = [
     author: 'Yuko Otawara / JetBrains Mono / BIZ UDGothic / Nerd Fonts',
     license: 'SIL OFL 1.1',
     getUsage: (t) => t.fontLabelCode,
+  },
+  {
+    name: 'SakuttoKoHand (subset of Gaegu Bold)',
+    author: 'The Gaegu Project Authors (Jikjisoft)',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelHandDrawn} (KO)`,
+  },
+  {
+    name: 'SakuttoKoSans (subset of Pretendard SemiBold)',
+    author: 'Kil Hyung-jin / Adobe / Inter / M+ FONTS',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelNormal} (KO)`,
+  },
+  {
+    name: 'SakuttoKoPop (subset of Jua)',
+    author: 'The Jua Project Authors (Woowa Brothers)',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelPop} (KO)`,
+  },
+  {
+    name: 'SakuttoKoCode (subset of D2Coding v1.4.0)',
+    author: 'NAVER Corporation',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelCode} (KO)`,
+  },
+  {
+    name: 'SakuttoScSans / SakuttoTwSans (subset of Noto Sans SC / TC)',
+    author: 'Google Inc. / Adobe',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelNormal} (SC / TC)`,
+  },
+  {
+    name: 'SakuttoScPop (subset of LXGW 975 Yuan SC Bold)',
+    author: 'LXGW / Adobe / Tamcy / Takushun Wu / Chun yu Yao / Ek Type',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelPop} (SC)`,
+  },
+  {
+    name: 'SakuttoTwHand (subset of cjkFonts AllSeto v1.11)',
+    author: 'cjkFonts.io / Nozomi Seto (瀬戸のぞみ)',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelHandDrawn} / ${t.fontLabelCodeHandDrawn} (TC)`,
+  },
+  {
+    name: 'SakuttoTwPop (subset of GenSenRounded2 TW Heavy)',
+    author: 'Adobe / ButTaiwan',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelPop} (TC)`,
+  },
+  {
+    name: 'SakuttoScCode / SakuttoTwCode (subset of Sarasa Gothic)',
+    author: 'Renzhi Li (Belleve Invis) / Inter / Adobe / Google Inc.',
+    license: 'SIL OFL 1.1',
+    getUsage: (t) => `${t.fontLabelCode} (SC / TC)`,
   },
   {
     name: 'Cascadia Code / Mono',
@@ -346,8 +462,9 @@ export function FontSettingsPanel({
   }, []);
 
   const t = getMessages(lang);
-  const preferJpActive = resolvePreferJpFont({
+  const activeProfile = resolveFontProfile({
     lang,
+    preferredFontProfile: runtime.prefs.preferredFontProfile,
     preferJpFont: runtime.prefs.preferJpFont,
   });
   const codeLigaturesActive = runtime.prefs.codeLigatures;
@@ -462,34 +579,29 @@ export function FontSettingsPanel({
               aria-label={t.prefPreferJpFont}
               onKeyDown={handleRadioGroupKeyDown}
             >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={preferJpActive}
-                className={`exq-font-seg-btn${preferJpActive ? ' exq-active' : ''}`}
-                data-exq-prefer-jp-card="jp"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  applyPreferJpFont(true);
-                }}
-              >
-                {t.preferJpOptionJa}
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!preferJpActive}
-                className={`exq-font-seg-btn${!preferJpActive ? ' exq-active' : ''}`}
-                data-exq-prefer-jp-card="zh"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  applyPreferJpFont(false);
-                }}
-              >
-                {t.preferJpOptionZh}
-              </button>
+              {FONT_PROFILE_ORDER.map((profile) => {
+                const active = activeProfile === profile;
+                const legacyAttr =
+                  profile === 'ja' ? 'jp' : profile === 'default' ? 'zh' : profile;
+                return (
+                  <button
+                    key={profile}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`exq-font-seg-btn${active ? ' exq-active' : ''}`}
+                    data-exq-font-profile={profile}
+                    data-exq-prefer-jp-card={legacyAttr}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      applyFontProfile(profile);
+                    }}
+                  >
+                    {t.fontProfileOption[profile]}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -498,7 +610,8 @@ export function FontSettingsPanel({
             <div className="exq-font-slot-list">
               {FONT_SLOT_DEFS.map((slot) => {
                 const slotLabel = slot.getLabel(t);
-                const subtitle = slot.getSubtitle(preferJpActive, codeLigaturesActive);
+                const subtitle = slot.getSubtitle(activeProfile, codeLigaturesActive);
+                const packAction = slot.getPackAction(activeProfile);
 
                 return (
                   <div key={slot.id} className="exq-font-slot-row" data-exq-font-slot={slot.id}>
@@ -509,7 +622,7 @@ export function FontSettingsPanel({
                       <div className="exq-font-slot-meta">
                         <div className="exq-font-slot-name">{slotLabel}</div>
                         <div className="exq-font-slot-sub">{subtitle}</div>
-                        {!preferJpActive && slot.id === 'hand-drawn' && (
+                        {packAction.kind === 'default-cjk' && (
                           <div className="exq-font-cjk-grid">
                             {renderPackActionButton('zh', true)}
                             {renderPackActionButton('ko', true)}
@@ -517,15 +630,13 @@ export function FontSettingsPanel({
                         )}
                       </div>
                     </div>
-                    {preferJpActive ? (
-                      slot.id === 'code-hand' ? (
-                        <span className="exq-font-shared-badge" data-exq-cjk-shared="ja">
-                          {t.fontPackSharedHint}
-                        </span>
-                      ) : (
-                        renderPackActionButton(slot.packWhenJp, false)
-                      )
-                    ) : slot.id !== 'hand-drawn' ? (
+                    {packAction.kind === 'pack' ? (
+                      renderPackActionButton(packAction.pack, false)
+                    ) : packAction.kind === 'shared' ? (
+                      <span className="exq-font-shared-badge" data-exq-cjk-shared={packAction.sharedPack}>
+                        {t.fontPackSharedHint}
+                      </span>
+                    ) : packAction.kind === 'builtin' ? (
                       <span className="exq-font-builtin-badge">{t.fontBuiltinBadge}</span>
                     ) : null}
                   </div>
@@ -533,7 +644,7 @@ export function FontSettingsPanel({
               })}
             </div>
 
-            {preferJpActive && (
+            {activeProfile !== 'default' && (
               <div className="exq-font-other-cjk">
                 <button
                   type="button"
@@ -556,8 +667,8 @@ export function FontSettingsPanel({
                 </button>
                 {otherCjkOpen && (
                   <div className="exq-font-cjk-grid">
-                    {renderPackActionButton('zh', true)}
-                    {renderPackActionButton('ko', true)}
+                    {activeProfile !== 'zh-CN' && renderPackActionButton('zh', true)}
+                    {activeProfile !== 'ko' && renderPackActionButton('ko', true)}
                   </div>
                 )}
               </div>
