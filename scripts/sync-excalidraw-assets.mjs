@@ -109,6 +109,25 @@ function syncCascadiaMono(projectRoot, prodDir, destFontsDir, registerRange) {
   };
 }
 
+function syncCodeLigatureLatin(projectRoot, destFontsDir, folderName, registerRange) {
+  const lgMetaPath = path.join(projectRoot, 'assets', 'fonts', folderName, 'latin-lg-manifest.json');
+  if (!fs.existsSync(lgMetaPath)) {
+    throw new Error(`${folderName} LG manifest not found: ${lgMetaPath}`);
+  }
+  const lgRaw = JSON.parse(fs.readFileSync(lgMetaPath, 'utf8'));
+  const lgFileName = path.basename(String(lgRaw.file || ''));
+  const lgSrcFile = path.join(projectRoot, 'assets', 'fonts', folderName, lgFileName);
+  if (!fs.existsSync(lgSrcFile)) {
+    throw new Error(`Missing ${folderName} LG font file: ${lgSrcFile}`);
+  }
+  fs.copyFileSync(lgSrcFile, path.join(destFontsDir, folderName, lgFileName));
+  return {
+    file: `fonts/${folderName}/${lgFileName}`,
+    rangeIndex: registerRange(String(lgRaw.unicodeRange || '')),
+    bytes: fs.statSync(lgSrcFile).size,
+  };
+}
+
 export function syncExcalidrawAssets(projectRoot = rootDir) {
   const prodDir = path.join(
     projectRoot,
@@ -151,23 +170,25 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
   const bizUdpGothic = syncFontPackDir(projectRoot, destFontsDir, 'BizUdpGothic', registerRange);
   const mochiyPop = syncFontPackDir(projectRoot, destFontsDir, 'MochiyPop', registerRange);
   const sakuttoCode = syncFontPackDir(projectRoot, destFontsDir, 'SakuttoCode', registerRange);
+  const sakuttoCodeLgLatin = syncCodeLigatureLatin(projectRoot, destFontsDir, 'SakuttoCode', registerRange);
 
-  const lgMetaPath = path.join(projectRoot, 'assets', 'fonts', 'SakuttoCode', 'latin-lg-manifest.json');
-  if (!fs.existsSync(lgMetaPath)) {
-    throw new Error(`SakuttoCode LG manifest not found: ${lgMetaPath}`);
-  }
-  const lgRaw = JSON.parse(fs.readFileSync(lgMetaPath, 'utf8'));
-  const lgFileName = path.basename(String(lgRaw.file || ''));
-  const lgSrcFile = path.join(projectRoot, 'assets', 'fonts', 'SakuttoCode', lgFileName);
-  if (!fs.existsSync(lgSrcFile)) {
-    throw new Error(`Missing SakuttoCode LG font file: ${lgSrcFile}`);
-  }
-  fs.copyFileSync(lgSrcFile, path.join(destFontsDir, 'SakuttoCode', lgFileName));
-  const sakuttoCodeLgLatin = {
-    file: `fonts/SakuttoCode/${lgFileName}`,
-    rangeIndex: registerRange(String(lgRaw.unicodeRange || '')),
-    bytes: fs.statSync(lgSrcFile).size,
-  };
+  const koHand = syncFontPackDir(projectRoot, destFontsDir, 'KoHand', registerRange);
+  const koSans = syncFontPackDir(projectRoot, destFontsDir, 'KoSans', registerRange);
+  const koPop = syncFontPackDir(projectRoot, destFontsDir, 'KoPop', registerRange);
+  const koCode = syncFontPackDir(projectRoot, destFontsDir, 'KoCode', registerRange);
+  const koCodeLgLatin = syncCodeLigatureLatin(projectRoot, destFontsDir, 'KoCode', registerRange);
+
+  const scSans = syncFontPackDir(projectRoot, destFontsDir, 'ScSans', registerRange);
+  const scPop = syncFontPackDir(projectRoot, destFontsDir, 'ScPop', registerRange);
+  const scCode = syncFontPackDir(projectRoot, destFontsDir, 'ScCode', registerRange);
+  const scCodeLgLatin = syncCodeLigatureLatin(projectRoot, destFontsDir, 'ScCode', registerRange);
+
+  const twHand = syncFontPackDir(projectRoot, destFontsDir, 'TwHand', registerRange);
+  const twSans = syncFontPackDir(projectRoot, destFontsDir, 'TwSans', registerRange);
+  const twPop = syncFontPackDir(projectRoot, destFontsDir, 'TwPop', registerRange);
+  const twCode = syncFontPackDir(projectRoot, destFontsDir, 'TwCode', registerRange);
+  const twCodeLgLatin = syncCodeLigatureLatin(projectRoot, destFontsDir, 'TwCode', registerRange);
+
   const comicShannsMono500 = syncFontPackDir(
     projectRoot,
     destFontsDir,
@@ -205,28 +226,32 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
     throw new Error('Failed to locate Xiaolai font chunk definitions in @excalidraw/excalidraw');
   }
 
-  const sets = {
-    ja: { files: [], totalBytes: 0 },
-    jaStandard: { files: [], totalBytes: 0 },
-    jaPop: { files: [], totalBytes: 0 },
-    jaCode: { files: [], totalBytes: 0 },
-    ko: { files: [], totalBytes: 0 },
-    zh: { files: [], totalBytes: 0 },
-  };
-  const seenFiles = {
-    ja: new Set(),
-    jaStandard: new Set(),
-    jaPop: new Set(),
-    jaCode: new Set(),
-    ko: new Set(),
-    zh: new Set(),
-  };
+  const allSetKeys = [
+    'ja', 'jaStandard', 'jaPop', 'jaCode',
+    'koHand', 'koStandard', 'koPop', 'koCode',
+    'zhCnStandard', 'zhCnPop', 'zhCnCode',
+    'zhTwHand', 'zhTwStandard', 'zhTwPop', 'zhTwCode',
+    'ko', 'zh',
+  ];
+  const sets = Object.fromEntries(allSetKeys.map((k) => [k, { files: [], totalBytes: 0 }]));
+  const seenFiles = Object.fromEntries(allSetKeys.map((k) => [k, new Set()]));
 
   for (const [setKey, chunks] of [
     ['ja', setoJp.chunks],
     ['jaStandard', bizUdpGothic.chunks],
     ['jaPop', mochiyPop.chunks],
     ['jaCode', [sakuttoCodeLgLatin, ...sakuttoCode.chunks]],
+    ['koHand', koHand.chunks],
+    ['koStandard', koSans.chunks],
+    ['koPop', koPop.chunks],
+    ['koCode', [koCodeLgLatin, ...koCode.chunks]],
+    ['zhCnStandard', scSans.chunks],
+    ['zhCnPop', scPop.chunks],
+    ['zhCnCode', [scCodeLgLatin, ...scCode.chunks]],
+    ['zhTwHand', twHand.chunks],
+    ['zhTwStandard', twSans.chunks],
+    ['zhTwPop', twPop.chunks],
+    ['zhTwCode', [twCodeLgLatin, ...twCode.chunks]],
   ]) {
     for (const chunk of chunks) {
       if (!seenFiles[setKey].has(chunk.file)) {
@@ -292,20 +317,14 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
       `Unclassified Xiaolai font chunks (${unclassifiedXiaolai.length}): ${unclassifiedXiaolai.slice(0, 5).join(', ')}`,
     );
   }
-  if (
-    sets.ja.files.length === 0 ||
-    sets.jaStandard.files.length === 0 ||
-    sets.jaPop.files.length === 0 ||
-    sets.jaCode.files.length === 0 ||
-    sets.ko.files.length === 0 ||
-    sets.zh.files.length === 0
-  ) {
-    throw new Error(
-      `Unexpected empty CJK font set detected (ja=${sets.ja.files.length}, jaStandard=${sets.jaStandard.files.length}, jaPop=${sets.jaPop.files.length}, jaCode=${sets.jaCode.files.length}, ko=${sets.ko.files.length}, zh=${sets.zh.files.length})`,
-    );
+  const emptySets = allSetKeys.filter((k) => sets[k].files.length === 0);
+  if (emptySets.length > 0) {
+    throw new Error(`Unexpected empty CJK font set(s) detected: ${emptySets.join(', ')}`);
   }
 
   const stripChunkBytes = (chunks) => chunks.map(({ file, rangeIndex }) => ({ file, rangeIndex }));
+  const compactPack = (pack) => ({ chunks: stripChunkBytes(pack.chunks) });
+  const compactRef = (ref) => ({ file: ref.file, rangeIndex: ref.rangeIndex });
 
   fs.mkdirSync(generatedDir, { recursive: true });
   const manifestPath = path.join(generatedDir, 'cjkFontManifest.json');
@@ -313,11 +332,34 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
 
   const jpManifestPath = path.join(generatedDir, 'jpFontManifest.json');
   const jpChunksCompact = stripChunkBytes(setoJp.chunks);
-  const bizCompact = { chunks: stripChunkBytes(bizUdpGothic.chunks) };
-  const mochiyCompact = { chunks: stripChunkBytes(mochiyPop.chunks) };
-  const sakuttoCompact = { chunks: stripChunkBytes(sakuttoCode.chunks) };
-  const comicCompact = { chunks: stripChunkBytes(comicShannsMono500.chunks) };
-  const lgCompact = { file: sakuttoCodeLgLatin.file, rangeIndex: sakuttoCodeLgLatin.rangeIndex };
+  const bizCompact = compactPack(bizUdpGothic);
+  const mochiyCompact = compactPack(mochiyPop);
+  const sakuttoCompact = compactPack(sakuttoCode);
+  const comicCompact = compactPack(comicShannsMono500);
+  const lgCompact = compactRef(sakuttoCodeLgLatin);
+
+  const profiles = {
+    ko: {
+      hand: compactPack(koHand),
+      standard: compactPack(koSans),
+      pop: compactPack(koPop),
+      code: compactPack(koCode),
+      codeLgLatin: compactRef(koCodeLgLatin),
+    },
+    'zh-CN': {
+      standard: compactPack(scSans),
+      pop: compactPack(scPop),
+      code: compactPack(scCode),
+      codeLgLatin: compactRef(scCodeLgLatin),
+    },
+    'zh-TW': {
+      hand: compactPack(twHand),
+      standard: compactPack(twSans),
+      pop: compactPack(twPop),
+      code: compactPack(twCode),
+      codeLgLatin: compactRef(twCodeLgLatin),
+    },
+  };
 
   fs.writeFileSync(
     jpManifestPath,
@@ -332,6 +374,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
         comicShannsMono500: comicCompact,
         cascadiaMono,
         cascadiaCodeRangeIndex,
+        profiles,
       },
       null,
       2,
@@ -340,7 +383,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
   );
 
   console.log(
-    `[sync-excalidraw-assets] Synced fonts (SetoJP, BizUdpGothic, MochiyPop, SakuttoCode, ComicShannsMono500, CascadiaMono) and generated manifests (ja=${sets.ja.files.length}, jaStandard=${sets.jaStandard.files.length}, jaPop=${sets.jaPop.files.length}, jaCode=${sets.jaCode.files.length}, ko=${sets.ko.files.length}, zh=${sets.zh.files.length}, uniqueRanges=${ranges.length})`,
+    `[sync-excalidraw-assets] Synced multilingual fonts (${allSetKeys.length} sets, uniqueRanges=${ranges.length})`,
   );
   return {
     sets,
@@ -352,6 +395,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
     sakuttoCodeLgLatin: lgCompact,
     comicShannsMono500: comicCompact,
     cascadiaMono,
+    profiles,
   };
 }
 

@@ -4,7 +4,25 @@ import { silently } from '../utils/common';
 
 export const CJK_FONT_CACHE_NAME = 'sakuttodraw-cjk-fonts';
 export const LS_CJK_INSTALLED_KEY = 'exq-cjk-installed-sets';
-export const CJK_LANG_ORDER: readonly CjkLang[] = ['ja', 'jaStandard', 'jaPop', 'jaCode', 'ko', 'zh'] as const;
+export const CJK_LANG_ORDER: readonly CjkLang[] = [
+  'ja',
+  'jaStandard',
+  'jaPop',
+  'jaCode',
+  'koHand',
+  'koStandard',
+  'koPop',
+  'koCode',
+  'zhCnStandard',
+  'zhCnPop',
+  'zhCnCode',
+  'zhTwHand',
+  'zhTwStandard',
+  'zhTwPop',
+  'zhTwCode',
+  'ko',
+  'zh',
+] as const;
 
 const VALID_CJK_LANGS = new Set<string>(CJK_LANG_ORDER);
 
@@ -59,7 +77,8 @@ function buildManifestUrlSet(baseUrl?: string): Set<string> {
   return validUrls;
 }
 
-const RUNTIME_CACHED_FONT_URL_RE = /\/fonts\/(Xiaolai|SetoJP|BizUdpGothic|MochiyPop|SakuttoCode)\/.*\.woff2$/i;
+const RUNTIME_CACHED_FONT_URL_RE =
+  /\/fonts\/(Xiaolai|SetoJP|BizUdpGothic|MochiyPop|SakuttoCode|KoHand|KoSans|KoPop|KoCode|ScSans|ScPop|ScCode|TwHand|TwSans|TwPop|TwCode)\/.*\.woff2$/i;
 
 export async function getAllLanguageSetCacheStatuses({
   cacheStorage = typeof caches !== 'undefined' ? caches : null,
