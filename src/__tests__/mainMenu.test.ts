@@ -139,9 +139,9 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
       );
       expect(restoreBtn).toBeTruthy();
       expect(deleteBtn).toBeTruthy();
-      expect(deleteBtn?.getAttribute('aria-label')).toBe('以前のキャンバス履歴を削除');
+      expect(deleteBtn?.getAttribute('aria-label')).toBe('直前のキャンバスの記録を削除');
       expect(restoreBtn?.querySelector('.exq-main-restore-label')?.textContent).toBe(
-        '以前のキャンバスに戻す',
+        '直前のキャンバスに戻す',
       );
       expect(restoreBtn?.querySelector('.exq-main-restore-meta')?.textContent).toBe(
         '15:42 · 8要素',
