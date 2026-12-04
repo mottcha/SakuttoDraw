@@ -956,13 +956,19 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
     });
     expect(getSub('code')).toBe('SakuttoCode');
 
-    // Expand Other languages drawer -> reveals full 中国語 and 韓国語 buttons
+    // Expand Other languages drawer -> reveals boxed sub-rows for 中国語 and 韓国語
     expect(panel.querySelector('.exq-font-other-cjk [data-exq-cjk-btn="zh"]')).toBeNull();
     await act(async () => {
       panel.querySelector<HTMLButtonElement>('[data-exq-other-cjk-toggle="1"]')?.click();
     });
-    expect(panel.querySelector('.exq-font-other-cjk [data-exq-cjk-btn="zh"]')?.textContent).toContain('中国語');
-    expect(panel.querySelector('.exq-font-other-cjk [data-exq-cjk-btn="ko"]')?.textContent).toContain('韓国語');
+    expect(
+      panel.querySelector('.exq-font-other-cjk [data-exq-cjk-subrow="zh"]')?.textContent,
+    ).toContain('中国語');
+    expect(panel.querySelector('.exq-font-other-cjk [data-exq-cjk-btn="zh"]')).not.toBeNull();
+    expect(
+      panel.querySelector('.exq-font-other-cjk [data-exq-cjk-subrow="ko"]')?.textContent,
+    ).toContain('韓国語');
+    expect(panel.querySelector('.exq-font-other-cjk [data-exq-cjk-btn="ko"]')).not.toBeNull();
 
     // Switch 優先フォント to 標準・CJK
     await act(async () => {
@@ -974,11 +980,19 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
     expect(getSub('code')).toBe('Cascadia Mono');
     expect(getSub('code-hand')).toBe('Comic Shanns');
     expect(
-      panel.querySelector('[data-exq-font-slot="hand-drawn"] [data-exq-cjk-btn="zh"]')?.textContent,
+      panel.querySelector('[data-exq-font-slot="hand-drawn"] [data-exq-cjk-subrow="zh"]')
+        ?.textContent,
     ).toContain('中国語');
     expect(
-      panel.querySelector('[data-exq-font-slot="hand-drawn"] [data-exq-cjk-btn="ko"]')?.textContent,
+      panel.querySelector('[data-exq-font-slot="hand-drawn"] [data-exq-cjk-btn="zh"]'),
+    ).not.toBeNull();
+    expect(
+      panel.querySelector('[data-exq-font-slot="hand-drawn"] [data-exq-cjk-subrow="ko"]')
+        ?.textContent,
     ).toContain('韓国語');
+    expect(
+      panel.querySelector('[data-exq-font-slot="hand-drawn"] [data-exq-cjk-btn="ko"]'),
+    ).not.toBeNull();
     expect(
       panel.querySelector('[data-exq-font-slot="normal"] .exq-font-builtin-badge')?.textContent,
     ).toBe('同梱済み');

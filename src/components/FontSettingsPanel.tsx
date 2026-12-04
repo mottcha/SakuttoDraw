@@ -469,7 +469,7 @@ export function FontSettingsPanel({
   });
   const codeLigaturesActive = runtime.prefs.codeLigatures;
 
-  const renderPackActionButton = (cjkLang: CjkLang, includeLangName: boolean) => {
+  const renderPackActionButton = (cjkLang: CjkLang) => {
     const meta = cjkFontManifest.sets[cjkLang];
     const sizeLabel = formatBytesToMB(meta.totalBytes);
     const status = cjkState.statuses[cjkLang];
@@ -481,14 +481,13 @@ export function FontSettingsPanel({
 
     let buttonLabel: string;
     if (status === 'downloading') {
-      const pct = `${cjkState.progress[cjkLang]}%`;
-      buttonLabel = includeLangName ? `${langName} ${pct}` : pct;
+      buttonLabel = `${cjkState.progress[cjkLang]}%`;
     } else if (status === 'deleting') {
       buttonLabel = t.fontDeleting;
     } else if (status === 'installed') {
-      buttonLabel = includeLangName ? langName : t.fontDelete;
+      buttonLabel = t.fontDelete;
     } else {
-      buttonLabel = includeLangName ? `${langName} ${sizeLabel}` : sizeLabel;
+      buttonLabel = sizeLabel;
     }
 
     return (
@@ -515,6 +514,26 @@ export function FontSettingsPanel({
         ) : null}
         <span>{buttonLabel}</span>
       </button>
+    );
+  };
+
+  const renderCjkSubRow = (cjkLang: CjkLang) => {
+    const fullName = t.cjkLangName[cjkLang];
+    const tagMatch = /^(.+?)\s*(\([^)]+\))$/.exec(fullName);
+    return (
+      <div key={cjkLang} className="exq-font-cjk-subrow" data-exq-cjk-subrow={cjkLang}>
+        <span className="exq-font-cjk-subrow-label">
+          {tagMatch ? (
+            <>
+              {tagMatch[1]}
+              <span className="exq-font-cjk-subrow-tag">{tagMatch[2]}</span>
+            </>
+          ) : (
+            fullName
+          )}
+        </span>
+        {renderPackActionButton(cjkLang)}
+      </div>
     );
   };
 
@@ -613,8 +632,14 @@ export function FontSettingsPanel({
                 const subtitle = slot.getSubtitle(activeProfile, codeLigaturesActive);
                 const packAction = slot.getPackAction(activeProfile);
 
+                const isStacked = packAction.kind === 'default-cjk';
+
                 return (
-                  <div key={slot.id} className="exq-font-slot-row" data-exq-font-slot={slot.id}>
+                  <div
+                    key={slot.id}
+                    className={`exq-font-slot-row${isStacked ? ' exq-font-slot-row--stacked' : ''}`}
+                    data-exq-font-slot={slot.id}
+                  >
                     <div className="exq-font-slot-left">
                       <span className="exq-font-slot-icon" aria-hidden="true">
                         {slot.renderIcon()}
@@ -622,23 +647,22 @@ export function FontSettingsPanel({
                       <div className="exq-font-slot-meta">
                         <div className="exq-font-slot-name">{slotLabel}</div>
                         <div className="exq-font-slot-sub">{subtitle}</div>
-                        {packAction.kind === 'default-cjk' && (
-                          <div className="exq-font-cjk-grid">
-                            {renderPackActionButton('zh', true)}
-                            {renderPackActionButton('ko', true)}
-                          </div>
-                        )}
                       </div>
                     </div>
-                    {packAction.kind === 'pack' ? (
-                      renderPackActionButton(packAction.pack, false)
+                    {packAction.kind === 'default-cjk' ? (
+                      <div className="exq-font-cjk-subrows">
+                        {renderCjkSubRow('zh')}
+                        {renderCjkSubRow('ko')}
+                      </div>
+                    ) : packAction.kind === 'pack' ? (
+                      renderPackActionButton(packAction.pack)
                     ) : packAction.kind === 'shared' ? (
                       <span className="exq-font-shared-badge" data-exq-cjk-shared={packAction.sharedPack}>
                         {t.fontPackSharedHint}
                       </span>
-                    ) : packAction.kind === 'builtin' ? (
+                    ) : (
                       <span className="exq-font-builtin-badge">{t.fontBuiltinBadge}</span>
-                    ) : null}
+                    )}
                   </div>
                 );
               })}
@@ -666,9 +690,9 @@ export function FontSettingsPanel({
                   />
                 </button>
                 {otherCjkOpen && (
-                  <div className="exq-font-cjk-grid">
-                    {activeProfile !== 'zh-CN' && renderPackActionButton('zh', true)}
-                    {activeProfile !== 'ko' && renderPackActionButton('ko', true)}
+                  <div className="exq-font-cjk-subrows exq-font-cjk-subrows--boxed">
+                    {activeProfile !== 'zh-CN' && renderCjkSubRow('zh')}
+                    {activeProfile !== 'ko' && renderCjkSubRow('ko')}
                   </div>
                 )}
               </div>
