@@ -5,7 +5,15 @@
 <h1 align="center">SakuttoDraw</h1>
 
 <p align="center">
-  Excalidraw をベースに、スクリーンショットへの素早い注釈付けと画像書き出しに用途を絞ったローカル完結のWeb アプリ（PWA）です。<br />
+  <strong>日本語</strong> ·
+  <a href="docs/README.en.md">English</a> ·
+  <a href="docs/README.ko.md">한국어</a> ·
+  <a href="docs/README.zh-CN.md">简体中文</a> ·
+  <a href="docs/README.zh-TW.md">繁體中文</a>
+</p>
+
+<p align="center">
+  Excalidraw をベースに、スクリーンショットへの素早い注釈付けと画像書き出しに用途を絞ったローカル完結の Web アプリ（PWA）です。<br />
   リアルタイム共同編集やクラウド共有機能はなく、描画・画像書き出しをすべてブラウザ内で完結させます。
 </p>
 
@@ -18,50 +26,56 @@
 ---
 
 <p align="center">
-  <img src="docs/images/screenshot.png" alt="SakuttoDraw" width="860" />
+  <img src="docs/images/screenshot-ja.webp" alt="SakuttoDraw スクリーンショット注釈の例" width="860" />
 </p>
 
 ---
 
 ## Excalidraw からの変更点
 
-- **貼って、描いて、すぐコピー**  
-  スクショ注釈に特化したUIに最適化。
-  ペンや黒塗り、PNG / SVG でのクリップボードへのコピーや画像保存もボタン一つで！
-- **日本語向けに最適化した5種類のフォント**  
-  手書き・標準・ポップ・コード・コード（手書き風）すべてで自然な日本語表示に対応。  
-  手書きフォントで一部の漢字が中国語字形になってしまう問題も解消しています。
+- **貼って、描いて、すぐコピー。**  
+  スクリーンショットへの注釈に最適化されたUI。  
+  ペンでの書き込みも、シークレットの黒塗りも、PNG/SVGでのクリップボードコピーや画像保存も、すべてボタンひとつで完結します。
 
-- **外部通信ゼロ**  
-  クラウド同期や外部 CDN へのアクセスは一切ありません。  
-  フォントを含む全アセットをセルフホストし、厳格な CSP で外部通信を遮断しています。
+- **日中韓4言語それぞれに最適化された5つの書体。**  
+  手書き・標準・ポップ・コード・コード（手書き風）の5種類すべてを、日本語・韓国語・簡体字中国語・繁体字中国語それぞれの自然な字形で美しく表示。  
+  優先フォントはいつでも切り替えられ、日本語の手書きフォントで一部の漢字が中国語の字形になってしまう違和感も解消しました。
 
-- **オフライン完結（PWA）& 必要なフォントだけ事前キャッシュ**  
-  PWA としてローカルアプリのように使えます。  
-  オフラインでも使えるよう、日本語・韓国語・中国語のフォントを必要な分だけ明示的にダウンロードできます。
+- **外部への通信は、一切なし。**  
+  クラウド同期も、外部CDNへのアクセスもありません。  
+  フォントを含むすべてのアセットをセルフホストし、厳格な CSP で外部通信を完全に遮断。
 
-- **日々の注釈作業を速くする独自設定**  
-  起動時リセット、リセット前の自動バックアップ（以前のキャンバスに戻す）、デフォルトのペン色・背景色、確認スキップ、モダンな右クリックメニュー、線と背景の入れ替え（Shift+X）、PC ミニウィンドウ向けの自動コンパクト表示や Safari Adaptive Dark Mode 対応など
+- **完全オフラインで動くPWA対応。必要なフォントだけを手元に。**  
+  PWAに対応し、ローカルアプリのような軽快な操作感を実現しました。  
+  書体ごとのフォントパックは必要な分だけ個別にダウンロード・削除できるため、オフライン環境でも無駄なく快適に使えます。
 
-  出力モード（スクショ / 図解）の切り替えによるエクスポートの自動最適化や自動スケール調整、すぐ保存 / 保存先を選ぶ の切り替えにも対応しています。
+- **日々のワークフローを加速する、細部へのこだわり。**
+  - 起動時リセット
+  - リセット前の自動バックアップ（直前のキャンバスへの復元）
+  - デフォルトのペン色・背景色、確認ダイアログのスキップ、洗練された右クリックメニュー
+  - 線と背景の入れ替え（`Shift+X`）
+  - 出力モード（スクリーンショット / 図解）の切り替えに応じたエクスポートの自動最適化
+  - エクスポート時の自動スケール調整 などなど...
 
 ## 日本語フォント
 
 <p align="center">
-  <img src="docs/images/font-example.webp" alt="SakuttoDraw" width="860" />
+  <img src="docs/images/font-example-ja.webp" alt="SakuttoDraw 日本語フォント作例" width="860" />
 </p>
 
-- 手書き: Excalifont + SetoJP（瀬戸フォント系）
-  - Excalidraw採用のXiaolai Fontでは一部漢字が中国語字形になるため、元となった瀬戸フォントから誤字修正されたKosefontP-JPを採用
-- 標準: BIZ UDPGothic Bold
-  - フォーマルな場面でも使いやすいモダンなUDフォントを採用
-- ポップ: Lilita One + Mochiy Pop P One
-  - 日本語フォールバックがないLilita Oneに、見出しや強調に映えるポップ書体を追加
-- コード: SakuttoCode（UDEV Gothicベース）
-  - 半角 1:2 揃え・罫線文字・合字 ON/OFF に対応。
-  - UDEV Gothic / LG をベースにサブセット化（OFL 1.1 のRFN条項に従い改称）
-- コード（手書き風）: Comic Shanns (1:2) + SetoJP
-  - 標準の手書き風コードの横幅を調整し、さらにSetoJP（瀬戸フォント系）を追加し、日本語に完全対応
+- **手書き**: Excalifont + SetoJP（瀬戸フォント系）
+  - Excalidraw 採用の Xiaolai Font では一部漢字が中国語字形になるため、元となった瀬戸フォントから誤字修正された KosefontP-JP を採用
+- **標準**: BIZ UDPGothic Bold
+  - フォーマルな場面や資料でも読みやすいモダンな UD フォントを採用
+- **ポップ**: Lilita One + Mochiy Pop P One
+  - 日本語フォールバックがない Lilita One に、見出しや強調に映えるポップ書体を追加
+- **コード**: SakuttoCode / SakuttoCode LG（UDEV Gothic ベース）
+  - 半角 1:2 揃え・罫線文字・合字（リガチャ）ON/OFF に対応
+  - UDEV Gothic / LG をベースにサブセット化（OFL 1.1 の RFN 条項に従い改称）
+- **コード（手書き風）**: Comic Shanns (1:2) + SetoJP
+  - 標準の手書き風コードの横幅を調整し、SetoJP（瀬戸フォント系）を追加して日本語に完全対応
+
+> **優先フォントの設定**: 「フォント設定」から **韓国語**（Gaegu Bold / Pretendard / Jua / D2Coding）・**簡体字中国語**（Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC）・**繁体字中国語**（AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC）・**標準（英語）** へ切り替えられます。詳細は各言語版 README（[English](docs/README.en.md) / [한국어](docs/README.ko.md) / [简体中文](docs/README.zh-CN.md) / [繁體中文](docs/README.zh-TW.md)）をご覧ください。
 
 ---
 
