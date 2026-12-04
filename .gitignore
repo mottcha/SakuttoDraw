@@ -5,3 +5,5 @@ src/generated/
 .DS_Store
 *.local
 coverage/
+__pycache__/
+*.py[cod]
