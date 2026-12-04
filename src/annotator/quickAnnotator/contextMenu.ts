@@ -1,4 +1,5 @@
 // Right-click context menu quick bar / layer bar and popover clamping.
+import { CaptureUpdateAction } from '@excalidraw/excalidraw';
 import type { AppLang } from '../../types/annotator';
 import {
   CTX_HIDDEN_TESTIDS,
@@ -6,9 +7,10 @@ import {
   EXCALIDRAW_CLASSES,
   EXCALIDRAW_CTX_TESTIDS,
   EXCALIDRAW_SELECTORS,
+  isExcalidrawDarwinPlatform,
 } from '../../excalidraw/domContract';
 import { getMessages } from '../../i18n/messages';
-import { isMacPlatform, silently } from '../../utils/common';
+import { silently } from '../../utils/common';
 import { el, formatShortcutLabel, svgIcon } from './dom';
 import { hasSelectedElements, runtime, sendEscape } from './runtime';
 
@@ -233,21 +235,45 @@ export function clampContextMenuPopover(ul: Element): void {
   popover.style.top = `${Math.round(clampedTop)}px`;
 }
 
-function dispatchLayerShortcut(testId: (typeof CTX_LAYER_BAR_ITEMS)[number]['testId']): void {
-  const isMac = isMacPlatform();
+function resolveExcalidrawKeyboardTarget(ul: Element): EventTarget {
+  return (
+    ul.closest(EXCALIDRAW_SELECTORS.root) ??
+    document.querySelector(EXCALIDRAW_SELECTORS.root) ??
+    document
+  );
+}
+
+function closeContextMenu(target: EventTarget): void {
+  if (runtime.api && typeof runtime.api.updateScene === 'function') {
+    silently(() => {
+      runtime.api?.updateScene({
+        appState: { contextMenu: null },
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+    });
+    return;
+  }
+  sendEscape(target);
+}
+
+function dispatchLayerShortcut(
+  testId: (typeof CTX_LAYER_BAR_ITEMS)[number]['testId'],
+  target: EventTarget,
+): void {
+  const isDarwin = isExcalidrawDarwinPlatform();
   const isFront = testId === EXCALIDRAW_CTX_TESTIDS.bringForward || testId === EXCALIDRAW_CTX_TESTIDS.bringToFront;
   const isEdge = testId === EXCALIDRAW_CTX_TESTIDS.sendToBack || testId === EXCALIDRAW_CTX_TESTIDS.bringToFront;
   const code = isFront ? 'BracketRight' : 'BracketLeft';
   const key = isFront ? ']' : '[';
   silently(() => {
-    document.dispatchEvent(
+    target.dispatchEvent(
       new KeyboardEvent('keydown', {
         key,
         code,
-        ctrlKey: !isMac,
-        metaKey: isMac,
-        shiftKey: isEdge && !isMac,
-        altKey: isEdge && isMac,
+        ctrlKey: !isDarwin,
+        metaKey: isDarwin,
+        shiftKey: isEdge && !isDarwin,
+        altKey: isEdge && isDarwin,
         bubbles: true,
         cancelable: true,
       }),
@@ -292,14 +318,15 @@ function buildContextLayerBar(
         nativeBtn.click();
         return;
       }
+      const target = resolveExcalidrawKeyboardTarget(ul);
       const liveZBtns = document.querySelectorAll<HTMLElement>(EXCALIDRAW_SELECTORS.zIndexButton);
       if (liveZBtns[def.zIdx]) {
         liveZBtns[def.zIdx].click();
-        sendEscape();
+        closeContextMenu(target);
         return;
       }
-      sendEscape();
-      dispatchLayerShortcut(def.testId);
+      dispatchLayerShortcut(def.testId, target);
+      closeContextMenu(target);
     });
     group.append(btn);
   }

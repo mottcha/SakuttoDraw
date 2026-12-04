@@ -185,3 +185,15 @@ export function ctxItemSelector(testId: string): string {
 export function toolbarTestIdSelector(testId: string): string {
   return `${EXCALIDRAW_SELECTORS.toolbar} [data-testid="${testId}"]`;
 }
+
+/**
+ * Matches `@excalidraw/common`'s `isDarwin` check (`navigator.platform` only) so
+ * synthesized Excalidraw keyboard shortcuts use the exact modifier keys expected
+ * by upstream `keyTest` handlers.
+ */
+export function isExcalidrawDarwinPlatform(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    /Mac|iPod|iPhone|iPad/.test(navigator.platform ?? '')
+  );
+}

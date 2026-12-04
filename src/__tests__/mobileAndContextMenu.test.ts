@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CaptureUpdateAction } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import {
   deleteSelectedElementsWithApi,
@@ -439,6 +440,91 @@ describe('context menu enrichment & mobile UI unification', () => {
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: origW, configurable: true });
       Object.defineProperty(window, 'innerHeight', { value: origH, configurable: true });
+    }
+  });
+
+  it('dispatches layer shortcuts to the .excalidraw container and closes context menu on mobile when native layer items are absent', () => {
+    applyLanguage('ja-JP');
+    const updateScene = vi.fn();
+    attachExcalidrawAPI({
+      getAppState: () => ({ selectedElementIds: { 'el-1': true }, viewModeEnabled: false }),
+      getSceneElements: () => [{ id: 'el-1', locked: false }],
+      updateScene,
+    } as unknown as ExcalidrawImperativeAPI);
+
+    document.body.innerHTML = `
+      <div class="excalidraw excalidraw--mobile">
+        <div class="popover context-menu-popover">
+          <ul class="context-menu">
+            <li data-testid="cut"><button class="context-menu-item">切り取り</button></li>
+            <li data-testid="copy"><button class="context-menu-item">コピー</button></li>
+            <li data-testid="paste"><button class="context-menu-item">貼り付け</button></li>
+            <li data-testid="duplicateSelection"><button class="context-menu-item">複製</button></li>
+            <li data-testid="deleteSelectedElements"><button class="context-menu-item">削除</button></li>
+          </ul>
+        </div>
+      </div>
+    `;
+
+    expect(syncContextMenu()).toBe(true);
+    const rootEl = document.querySelector<HTMLElement>('.excalidraw')!;
+    const received: Array<{
+      code: string;
+      key: string;
+      ctrlKey: boolean;
+      metaKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      target: EventTarget | null;
+    }> = [];
+    rootEl.addEventListener('keydown', (e) => {
+      received.push({
+        code: e.code,
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+        target: e.target,
+      });
+    });
+
+    const platformDesc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'platform');
+    try {
+      Object.defineProperty(navigator, 'platform', { value: 'Win32', configurable: true });
+      document.querySelector<HTMLButtonElement>('[data-exq-ctx-layer="sendToBack"]')?.click();
+      document.querySelector<HTMLButtonElement>('[data-exq-ctx-layer="sendBackward"]')?.click();
+      document.querySelector<HTMLButtonElement>('[data-exq-ctx-layer="bringForward"]')?.click();
+      document.querySelector<HTMLButtonElement>('[data-exq-ctx-layer="bringToFront"]')?.click();
+
+      expect(received).toEqual([
+        { code: 'BracketLeft', key: '[', ctrlKey: true, metaKey: false, shiftKey: true, altKey: false, target: rootEl },
+        { code: 'BracketLeft', key: '[', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false, target: rootEl },
+        { code: 'BracketRight', key: ']', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false, target: rootEl },
+        { code: 'BracketRight', key: ']', ctrlKey: true, metaKey: false, shiftKey: true, altKey: false, target: rootEl },
+      ]);
+
+      received.length = 0;
+      Object.defineProperty(navigator, 'platform', { value: 'iPhone', configurable: true });
+      document.querySelector<HTMLButtonElement>('[data-exq-ctx-layer="sendToBack"]')?.click();
+      document.querySelector<HTMLButtonElement>('[data-exq-ctx-layer="bringToFront"]')?.click();
+
+      expect(received).toEqual([
+        { code: 'BracketLeft', key: '[', ctrlKey: false, metaKey: true, shiftKey: false, altKey: true, target: rootEl },
+        { code: 'BracketRight', key: ']', ctrlKey: false, metaKey: true, shiftKey: false, altKey: true, target: rootEl },
+      ]);
+
+      expect(updateScene).toHaveBeenCalledTimes(6);
+      expect(updateScene).toHaveBeenLastCalledWith({
+        appState: { contextMenu: null },
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+    } finally {
+      if (platformDesc) {
+        Object.defineProperty(navigator, 'platform', platformDesc);
+      } else {
+        delete (navigator as unknown as { platform?: string }).platform;
+      }
     }
   });
 });
