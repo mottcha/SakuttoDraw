@@ -119,6 +119,41 @@ class BuildJpFontChunksTests(unittest.TestCase):
         self.assertIn(ord("ㄅ"), tw_core)
         self.assertIn(ord("。"), tw_core)
 
+    def test_subset_to_woff2_bytes_uniform_glyph_scaling(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            fb = FontBuilder(1000, isTTF=True)
+            fb.setupGlyphOrder([".notdef", "A"])
+            fb.setupCharacterMap({0x41: "A"})
+            fb.setupGlyf({".notdef": Glyph(), "A": _triangle_glyph()})
+            fb.setupHorizontalMetrics({".notdef": (500, 0), "A": (500, 0)})
+            fb.setupHorizontalHeader(ascent=800, descent=-200)
+            fb.setupNameTable({"familyName": "TestScale", "styleName": "Regular"})
+            fb.setupOS2()
+            fb.setupPost()
+            fb.setupMaxp()
+            src_ttf = root / "src.ttf"
+            fb.font.save(str(src_ttf))
+            fb.font.close()
+
+            woff2_bytes = mod.subset_to_woff2_bytes(
+                src_ttf,
+                [0x41],
+                rename_family="SakuttoScaled",
+                scale_glyphs=1.20,
+            )
+            import io
+            from fontTools.ttLib import TTFont
+
+            out_font = TTFont(io.BytesIO(woff2_bytes))
+            adv, _ = out_font["hmtx"]["A"]
+            g = out_font["glyf"]["A"]
+            self.assertEqual(adv, 600)
+            self.assertEqual(g.xMax, 120)
+            self.assertEqual(g.yMax, 120)
+            self.assertEqual(out_font["name"].getDebugName(1), "SakuttoScaled")
+            out_font.close()
+
 
 if __name__ == "__main__":
     unittest.main()

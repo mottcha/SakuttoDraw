@@ -74,7 +74,7 @@
 - **程式碼（手寫風）**: Comic Shanns (1:2) + SakuttoTwHand
   - 調整手寫等寬字型的橫向比例並搭配 AllSeto 繁體手寫字形，適合終端機指令與筆記標註
 
-> **偏好字型設定**：可於**字型設定**中切換至**日文**（SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode）、**韓文**（Gaegu Bold / Pretendard / Jua / D2Coding）、**簡體中文**（Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC）或**標準（英文）**設定檔。詳情請參閱各語言版本 README（[日本語](../README.md) / [English](README.en.md) / [한국어](README.ko.md) / [简体中文](README.zh-CN.md)）。
+> **偏好字型設定**：可於**字型設定**中切換至**日文**（SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode）、**韓文**（Gamja Flower / Pretendard / Jua / D2Coding）、**簡體中文**（Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC）或**標準（英文）**設定檔。詳情請參閱各語言版本 README（[日本語](../README.md) / [English](README.en.md) / [한국어](README.ko.md) / [简体中文](README.zh-CN.md)）。
 
 ---
 

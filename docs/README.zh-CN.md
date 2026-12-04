@@ -74,7 +74,7 @@
 - **代码（手写风）**: Comic Shanns (1:2) + Xiaolai（小赖字体）
   - 调整手写等宽代码字宽比例并搭配小赖字体，适合轻松的终端命令与批注说明
 
-> **优先字体设置**：可在**字体设置**中切换至**日语**（SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode）、**韩语**（Gaegu Bold / Pretendard / Jua / D2Coding）、**繁体中文**（AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC）或**标准（英文）**配置。详情请参阅各语言版本 README（[日本語](../README.md) / [English](README.en.md) / [한국어](README.ko.md) / [繁體中文](README.zh-TW.md)）。
+> **优先字体设置**：可在**字体设置**中切换至**日语**（SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode）、**韩语**（Gamja Flower / Pretendard / Jua / D2Coding）、**繁体中文**（AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC）或**标准（英文）**配置。详情请参阅各语言版本 README（[日本語](../README.md) / [English](README.en.md) / [한국어](README.ko.md) / [繁體中文](README.zh-TW.md)）。
 
 ---
 

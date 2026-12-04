@@ -45,7 +45,7 @@ const FONT_SLOT_DEFS: readonly FontSlotDef[] = [
     getLabel: (t) => t.fontLabelHandDrawn,
     getSubtitle: (profile) => {
       if (profile === 'ja') return 'Excalifont + SetoJP';
-      if (profile === 'ko') return 'Excalifont + Gaegu Bold';
+      if (profile === 'ko') return 'Excalifont + Gamja Flower';
       if (profile === 'zh-TW') return 'Excalifont + SakuttoTwHand';
       return 'Excalifont + Xiaolai';
     },
@@ -124,14 +124,14 @@ const FONT_SLOT_DEFS: readonly FontSlotDef[] = [
     getLabel: (t) => t.fontLabelCodeHandDrawn,
     getSubtitle: (profile) => {
       if (profile === 'ja') return 'Comic Shanns (1:2) + SetoJP';
-      if (profile === 'ko') return 'Comic Shanns (1:2) + Xiaolai';
+      if (profile === 'ko') return 'Comic Shanns (1:2) + Gamja Flower';
       if (profile === 'zh-CN') return 'Comic Shanns (1:2) + Xiaolai';
       if (profile === 'zh-TW') return 'Comic Shanns (1:2) + SakuttoTwHand';
       return 'Comic Shanns';
     },
     getPackAction: (profile) => {
       if (profile === 'ja') return { kind: 'shared', sharedPack: 'ja' };
-      if (profile === 'ko') return { kind: 'pack', pack: 'ko' };
+      if (profile === 'ko') return { kind: 'shared', sharedPack: 'koHand' };
       if (profile === 'zh-CN') return { kind: 'shared', sharedPack: 'zh' };
       if (profile === 'zh-TW') return { kind: 'shared', sharedPack: 'zhTwHand' };
       return { kind: 'builtin' };
@@ -196,10 +196,10 @@ const FONT_CREDITS: readonly FontCreditEntry[] = [
     getUsage: (t) => t.fontLabelCode,
   },
   {
-    name: 'SakuttoKoHand (subset of Gaegu Bold)',
-    author: 'The Gaegu Project Authors (Jikjisoft)',
+    name: 'SakuttoKoHand (subset of Gamja Flower)',
+    author: 'YoonDesign Inc.',
     license: 'SIL OFL 1.1',
-    getUsage: (t) => `${t.fontLabelHandDrawn} (KO)`,
+    getUsage: (t) => `${t.fontLabelHandDrawn} / ${t.fontLabelCodeHandDrawn} (KO)`,
   },
   {
     name: 'SakuttoKoSans (subset of Pretendard SemiBold)',

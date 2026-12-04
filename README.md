@@ -75,7 +75,7 @@
 - **コード（手書き風）**: Comic Shanns (1:2) + SetoJP
   - 標準の手書き風コードの横幅を調整し、SetoJP（瀬戸フォント系）を追加して日本語に完全対応
 
-> **優先フォントの設定**: 「フォント設定」から **韓国語**（Gaegu Bold / Pretendard / Jua / D2Coding）・**簡体字中国語**（Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC）・**繁体字中国語**（AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC）・**標準（英語）** へ切り替えられます。詳細は各言語版 README（[English](docs/README.en.md) / [한국어](docs/README.ko.md) / [简体中文](docs/README.zh-CN.md) / [繁體中文](docs/README.zh-TW.md)）をご覧ください。
+> **優先フォントの設定**: 「フォント設定」から **韓国語**（Gamja Flower / Pretendard / Jua / D2Coding）・**簡体字中国語**（Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC）・**繁体字中国語**（AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC）・**標準（英語）** へ切り替えられます。詳細は各言語版 README（[English](docs/README.en.md) / [한국어](docs/README.ko.md) / [简体中文](docs/README.zh-CN.md) / [繁體中文](docs/README.zh-TW.md)）をご覧ください。
 
 ---
 

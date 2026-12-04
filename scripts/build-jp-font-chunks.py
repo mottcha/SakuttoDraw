@@ -354,11 +354,49 @@ def _rename_family_records(font: TTFont, family_name: str) -> None:
         rec.string = val.encode("utf-16-be") if rec.isUnicode() else val.encode("latin-1", "replace")
 
 
+def _scale_glyf_uniform(font: TTFont, scale: float) -> None:
+    if "glyf" not in font:
+        raise ValueError("Uniform glyph scaling requires a TrueType 'glyf' table (CFF outlines unsupported)")
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    glyph_set = font.getGlyphSet()
+    new_glyphs = {}
+    new_metrics = {}
+
+    for gname in font.getGlyphOrder():
+        orig_g = glyf[gname]
+        adv, orig_lsb = hmtx[gname]
+        new_adv = round(adv * scale)
+
+        if orig_g.numberOfContours == 0:
+            new_glyphs[gname] = orig_g
+            new_metrics[gname] = (new_adv, round(orig_lsb * scale))
+            continue
+
+        rec = DecomposingRecordingPen(glyph_set)
+        glyph_set[gname].draw(rec)
+        pen = TTGlyphPen(None)
+        tpen = TransformPen(pen, (scale, 0, 0, scale, 0, 0))
+        rec.replay(tpen)
+        built = pen.glyph()
+        built.recalcBounds(glyf)
+        new_glyphs[gname] = built
+        new_lsb = getattr(built, "xMin", round(orig_lsb * scale))
+        new_metrics[gname] = (new_adv, new_lsb)
+
+    for gname, g in new_glyphs.items():
+        glyf[gname] = g
+        hmtx[gname] = new_metrics[gname]
+
+    font["hhea"].advanceWidthMax = max((adv for adv, _ in hmtx.metrics.values()), default=0)
+
+
 def subset_to_woff2_bytes(
     src_path: pathlib.Path,
     codepoints: list[int],
     keep_ligatures: bool = False,
     rename_family: str = "",
+    scale_glyphs: float = 1.0,
 ) -> bytes:
     font = TTFont(str(src_path), recalcBBoxes=False, recalcTimestamp=False)
     options = Options()
@@ -378,6 +416,10 @@ def subset_to_woff2_bytes(
     subsetter = Subsetter(options=options)
     subsetter.populate(unicodes=codepoints)
     subsetter.subset(font)
+
+    if scale_glyphs != 1.0:
+        _scale_glyf_uniform(font, scale_glyphs)
+        font.recalcBBoxes = True
 
     if rename_family:
         _rename_family_records(font, rename_family)
@@ -591,6 +633,17 @@ def main() -> int:
         help="Max Tier-2 rare chars for zh-TW Big5 Rare subset (default: 1600)",
     )
     parser.add_argument(
+        "--ko-ks1-only",
+        action="store_true",
+        help="For --charset ko, emit only KS X 1001 (2,350 syllables) + Jamo and omit Tier-2 extra Hangul",
+    )
+    parser.add_argument(
+        "--scale-glyphs",
+        type=float,
+        default=1.0,
+        help="Uniformly scale glyf outlines and advance widths by this factor (e.g. 1.20)",
+    )
+    parser.add_argument(
         "--strict-jis-count",
         action="store_true",
         help="Require exact JIS X 0208 L1=2965 and L2=3390 counts",
@@ -687,6 +740,7 @@ def _run_build_with_source(
             latin_cps,
             keep_ligatures=args.keep_ligatures,
             rename_family=args.rename_family,
+            scale_glyphs=args.scale_glyphs,
         )
         digest = hashlib.sha256(woff2_bytes).hexdigest()[:8]
         filename = f"{prefix}-00-{tag}-{digest}.woff2"
@@ -729,6 +783,8 @@ def _run_build_with_source(
         t2_chunk_size = args.kanji_per_chunk
     elif charset == "ko":
         level1_raw, level2_raw = build_ks_x_1001_hangul_tiers(valid_cps)
+        if args.ko_ks1_only:
+            level2_raw = []
         core_tag, t1_tag, t2_tag = "jamo", "ks1", "han2"
         t2_chunk_size = max(args.kanji_per_chunk, 240)
     elif charset == "zh-CN":
@@ -810,6 +866,7 @@ def _run_build_with_source(
             grp,
             keep_ligatures=args.keep_ligatures,
             rename_family=args.rename_family,
+            scale_glyphs=args.scale_glyphs,
         )
         digest = hashlib.sha256(woff2_bytes).hexdigest()[:8]
         filename = f"{prefix}-{idx:02d}-{tag}-{digest}.woff2"

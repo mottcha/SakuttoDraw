@@ -74,7 +74,7 @@
 - **Code (Hand-drawn)**: Comic Shanns
   - Friendly sketchy monospace for quick terminal notes and command snippets
 
-> **Preferred font settings**: Open **Font settings** to switch between **Japanese** (SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode), **Korean** (Gaegu Bold / Pretendard / Jua / D2Coding), **Simplified Chinese** (Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC), and **Traditional Chinese** (AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC). See each localized README ([日本語](../README.md) / [한국어](README.ko.md) / [简体中文](README.zh-CN.md) / [繁體中文](README.zh-TW.md)) for details.
+> **Preferred font settings**: Open **Font settings** to switch between **Japanese** (SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode), **Korean** (Gamja Flower / Pretendard / Jua / D2Coding), **Simplified Chinese** (Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC), and **Traditional Chinese** (AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC). See each localized README ([日本語](../README.md) / [한국어](README.ko.md) / [简体中文](README.zh-CN.md) / [繁體中文](README.zh-TW.md)) for details.
 
 ---
 

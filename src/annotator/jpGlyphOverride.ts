@@ -484,12 +484,12 @@ export function applySakuttoFontOverrides(
             )
           : snapshot;
 
-      if (fontProfile === 'ja' || fontProfile === 'zh-TW') {
+      if (fontProfile === 'ja' || fontProfile === 'zh-TW' || fontProfile === 'ko') {
         const handChunks = getProfileHandChunks(fontProfile, manifest);
         return augmentFacesWithDisjointJp('Comic Shanns', baseFaces, handChunks, manifest, baseUrl);
       }
 
-      // ko & zh-CN share existing local Xiaolai CJK/Hangul chunks (0 extra bytes) with disjoint ranges
+      // zh-CN shares existing local Xiaolai CJK chunks (0 extra bytes) with disjoint ranges
       const xiaolaiSnapshot = xiaolaiId !== null ? state.snapshots.get(xiaolaiId) : undefined;
       if (!xiaolaiSnapshot || xiaolaiSnapshot.length === 0) return [...baseFaces];
       const baseCovered = extractCoveredCodePoints(baseFaces);

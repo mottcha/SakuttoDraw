@@ -63,7 +63,7 @@
   <img src="images/font-example-ko.webp" alt="SakuttoDraw 한국어 글꼴 예시" width="860" />
 </p>
 
-- **손글씨**: Excalifont + Gaegu Bold (`SakuttoKoHand`)
+- **손글씨**: Excalifont + Gamja Flower (`SakuttoKoHand`)
   - 영문 Excalifont의 필기감과 잘 어우러지는 친근한 한국어 손글씨 서체 적용
 - **표준**: SakuttoKoSans (`Pretendard 600` 기반)
   - 문서, UI 설명, 화면 공유에서도 깔끔하고 가독성이 뛰어난 Pretendard SemiBold 기반 서브셋
@@ -71,8 +71,8 @@
   - 영문 Lilita One과 조화를 이루는, 제목과 강조에 눈에 띄는 배달의민족 주아체 적용
 - **코드**: SakuttoKoCode / SakuttoKoCode LG (`D2Coding v1.4.0` 기반)
   - 영문·한글 1:2 고정폭 정렬과 프로그래밍 합자(Ligatures) ON/OFF 지원
-- **코드(손글씨)**: Comic Shanns (1:2) + Xiaolai
-  - 손글씨 느낌의 영문 코드 서체 폭을 1:2로 조정하고, 한국어·한자 폴백을 더해 메모형 코드 표현에 대응
+- **코드(손글씨)**: Comic Shanns (1:2) + Gamja Flower (`SakuttoKoHand`)
+  - 손글씨 느낌의 영문 코드 서체 폭을 1:2로 조정하고, 한국어 손글씨 서체(`SakuttoKoHand`)를 더해 메모형 코드 표현에 대응
 
 > **우선 글꼴 설정**: **글꼴 설정**에서 **일본어**(SetoJP / BIZ UDPGothic / Mochiy Pop / SakuttoCode)·**중국어 간체**(Xiaolai / Noto Sans SC / LXGW 975 Yuan / Sarasa SC)·**중국어 번체**(AllSeto / Noto Sans TC / GenSenRounded2 TW / Sarasa TC)·**표준(영어)** 프로필로 전환할 수 있습니다. 자세한 내용은 각 언어별 README([日本語](../README.md) / [English](README.en.md) / [简体中文](README.zh-CN.md) / [繁體中文](README.zh-TW.md))를 참고하세요.
 

@@ -1017,6 +1017,7 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
       'Lilita One',
       'Mochiy Pop P One',
       'SakuttoCode (subset of UDEV Gothic)',
+      'SakuttoKoHand (subset of Gamja Flower)',
       'Cascadia Code / Mono',
       'Comic Shanns / Narrow500',
     ]) {
@@ -1203,6 +1204,9 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
       if (profile === 'ko') {
         expect(registered.get(FONT_FAMILY.Nunito)!.fontFaces[0].urls[0].toString()).toContain('/fonts/KoSans/');
         expect(registered.get(FONT_FAMILY.Cascadia)!.fontFaces[0].urls[0].toString()).toContain('-latin-lg-');
+        expect(registered.get(XIAOLAI_FALLBACK_FAMILY_ID)!.fontFaces.some((f) => f.urls[0].toString().includes('/fonts/KoHand/'))).toBe(true);
+        expect(registered.get(FONT_FAMILY['Comic Shanns'])!.fontFaces.some((f) => f.urls[0].toString().includes('/fonts/KoHand/'))).toBe(true);
+        expect(registered.get(FONT_FAMILY['Comic Shanns'])!.fontFaces.some((f) => f.urls[0].toString().includes('/fonts/Xiaolai/'))).toBe(false);
       } else if (profile === 'zh-CN') {
         expect(registered.get(FONT_FAMILY.Nunito)!.fontFaces[0].urls[0].toString()).toContain('/fonts/ScSans/');
         expect(registered.get(FONT_FAMILY.Cascadia)!.fontFaces[0].urls[0].toString()).toContain('/fonts/ScCode/');
