@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cjkFontManifest } from '../annotator/cjkFontManager';
+import { CJK_LANG_ORDER, cjkFontManifest } from '../annotator/cjkFontManager';
 import { jpFontManifest } from '../annotator/jpGlyphOverride';
 import {
   CTX_HIDDEN_TESTIDS,
@@ -120,12 +120,12 @@ describe('upstream contracts & architecture invariants', () => {
   });
 
   it('keeps generated manifests, domContract tool map, vite config, and ICON_DEFS consistent', () => {
-    expect(cjkFontManifest.sets.ja.files.length).toBeGreaterThan(0);
-    expect(cjkFontManifest.sets.jaStandard.files.length).toBeGreaterThan(0);
-    expect(cjkFontManifest.sets.jaPop.files.length).toBeGreaterThan(0);
-    expect(cjkFontManifest.sets.jaCode.files.length).toBeGreaterThan(0);
-    expect(cjkFontManifest.sets.ko.files.length).toBeGreaterThan(0);
-    expect(cjkFontManifest.sets.zh.files.length).toBeGreaterThan(0);
+    for (const lang of CJK_LANG_ORDER) {
+      expect(
+        cjkFontManifest.sets[lang].files.length,
+        `cjkFontManifest missing files for pack: ${lang}`,
+      ).toBeGreaterThan(0);
+    }
     expect(jpFontManifest.chunks.length).toBeGreaterThan(0);
 
     const knownTestIds = new Set<string>(Object.values(EXCALIDRAW_TESTIDS));
@@ -144,7 +144,25 @@ describe('upstream contracts & architecture invariants', () => {
     const viteCfg = fs.readFileSync(path.join(ROOT_DIR, 'vite.config.ts'), 'utf8');
     expect(viteCfg).toContain("base: './'");
     expect(viteCfg).toContain('sakuttodraw-cjk-fonts');
-    for (const dir of ['Xiaolai', 'SetoJP', 'BizUdpGothic', 'MochiyPop', 'SakuttoCode', 'ComicShannsMono500']) {
+    for (const dir of [
+      'Xiaolai',
+      'SetoJP',
+      'BizUdpGothic',
+      'MochiyPop',
+      'SakuttoCode',
+      'ComicShannsMono500',
+      'KoHand',
+      'KoSans',
+      'KoPop',
+      'KoCode',
+      'ScSans',
+      'ScPop',
+      'ScCode',
+      'TwHand',
+      'TwSans',
+      'TwPop',
+      'TwCode',
+    ]) {
       expect(viteCfg.includes(dir), `vite.config.ts missing font runtime cache dir: ${dir}`).toBe(true);
     }
   });
