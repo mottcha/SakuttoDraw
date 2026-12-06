@@ -19,18 +19,19 @@ SakuttoDraw を保守・改修する際の設計方針と不変条件（Invarian
 - `src/annotator/`:
   - `elementOps.ts`: 固定点選択展開（`expandSelectedElementIds`）・エクスポート対象抽出・API 経由の削除/複製。
   - `exportScale.ts`: 画像ヘッダ解析と上限制約（最大辺 `12288` / 総画素 `16_777_216`）に基づく動的エクスポートスケール計算。
-  - `svgFontInliner.ts`: WASM 不使用の SVG 事前分割フォント埋め込み（`inlinePreSplitFontsIntoSvg`）。
+  - `svgFontInliner.ts`: WASM 不使用の SVG 事前分割フォント埋め込み（`inlinePreSplitFontsIntoSvg` / `inlineFontFacesForCharMap`）。
+  - `peleSvgFontInliner.ts`: Mermaid 非ネイティブ図種（`pele`）が生成する `data:image/svg+xml` に対するローカル WOFF2 手書きフォント自動埋め込み・`FontProfile` 切替および CJK パック DL 後の即時再適用（`CaptureUpdateAction.NEVER` で Undo 履歴非汚染）。
   - `apiActions.ts`: クリア（バックアップ連携含む）・背景色/ペン色変更・コピー/画像保存（`exportOpts.padding` に応じて `padding: 0 | 10`、デフォルト `0`）・ファイル開閉の `ExcalidrawImperativeAPI` 直結層。
   - `cjkFontManager.ts`: `Cache Storage`（`sakuttodraw-cjk-fonts`）に対する全 CJK パック（`CJK_LANG_ORDER`）の手動ダウンロード・全件一括照合・古い URL の自動整理・共有チャンク保護付き削除。
   - `jpGlyphOverride.ts`: 5 プロファイル（`default` / `ja` / `ko` / `zh-CN` / `zh-TW`、`preferredFontProfile` 未設定時は UI 言語に応じて自動選択）に対する `unicode-range` 厳密差集合ベースの多言語 CJK フォント差し替え・復元（手書き・標準・ポップ・コード各スロット）。
   - `redactProcessor.ts`: 黒塗り矩形の作成・色更新・スタイル隔離。
   - `quickAnnotator/`: ツールバー・その他メニュー・右上 2 ボタン・右クリックメニューへの最小限の DOM 注入とイベントガード。**標準 `.App-toolbar` を自前 React ツールバーへ全面置換しないこと**（Excalidraw 内部の `data-viewport-ui` 余白計測・`preferredSelectionTool` の挙動を維持するため）。
     - `constants.ts` / `dom.ts` / `runtime.ts` / `actions.ts`: 静的定義、DOM/共通 UI ビルダー、共有状態 `runtime` と `scheduleSync()`、`withBusyLock` 付き共通ユーザーアクション。
-    - `toolbar.ts` / `extraToolsMenu.ts` / `contextMenu.ts` / `topRightBar.ts` / `fillSwap.ts` / `fontPicker.ts` / `redactDrag.ts` / `guards.ts`: 機能モジュール。**依存は「機能モジュール → `actions` / `runtime` / `dom` / `constants`」の一方向 DAG を厳守し、機能モジュールから `index.ts` や兄弟機能モジュールを import しないこと**（再同期は `runtime.ts` の `scheduleSync()` を使用）。
+    - `toolbar.ts` / `extraToolsMenu.ts` / `contextMenu.ts` / `topRightBar.ts` / `fillSwap.ts` / `fontPicker.ts` / `mermaidDialog.ts` / `redactDrag.ts` / `guards.ts`: 機能モジュール。**依存は「機能モジュール → `actions` / `runtime` / `dom` / `constants`」の一方向 DAG を厳守し、機能モジュールから `index.ts` や兄弟機能モジュールを import しないこと**（再同期は `runtime.ts` の `scheduleSync()` を使用）。
     - `index.ts`: `syncUI` / `bootQuickAnnotator` のみを公開する起動・同期エントリ（re-export 禁止）。
 - `src/components/`: `Icon.tsx`・`PanelPrimitives.tsx`・`cjkFontStore.ts`・`useOutsideDismiss.ts` を基盤に、`PreferencesPanel.tsx`（テーマ・言語切替を含む環境設定）、`CustomSettingsPanel.tsx`、`FontSettingsPanel.tsx`（プロファイル・パック管理および `FontLicenseModal`）、`MainMenuExportSettings.tsx`、`SakuttoMainMenu.tsx`（バックアップ復元・削除 UI とビルド情報フッター）、`SakuttoRedactPanel.tsx` で React UI を構成。
 - `src/App.tsx`: `<Excalidraw />` マウント、初回 1 回のみの `bootstrapCleanCanvas()`、`langCode` / `themeMode` / バックアップ状態管理、`FontLicenseModal` のルート描画、`onChange` のデバウンス保存委譲。
-- `src/styles/`: `sakutto.css` を `@import` エントリとし、7 パーシャル（`base.css`・`excalidraw-overrides.css`・`toolbar.css`・`menus.css`・`context-menu.css`・`mobile.css`・`redact-and-fill.css`）に分割。
+- `src/styles/`: `sakutto.css` を `@import` エントリとし、8 パーシャル（`base.css`・`excalidraw-overrides.css`・`toolbar.css`・`menus.css`・`context-menu.css`・`mobile.css`・`redact-and-fill.css`・`mermaid-dialog.css`）に分割。
 - `src/i18n/messages.ts`: 5 ロケール（`en`, `ja-JP`, `zh-CN`, `zh-TW`, `ko-KR`）の UI 文言辞書とブラウザ言語自動判定。
 
 ## 2. 依存固定
@@ -63,7 +64,7 @@ SakuttoDraw を保守・改修する際の設計方針と不変条件（Invarian
 ## 6. PWA・フォントキャッシュ・多言語
 
 - `vite.config.ts` の `base: './'` およびマニフェストの `start_url: './'`, `scope: './'`、`lang: 'en'`、PNG アイコンを維持し、サブパス（`/SakuttoDraw/`）でも同一ビルドで動作させる。
-- `vite.config.ts` の `CJK_RUNTIME_FONT_DIRS` に含まれる CJK フォントパックはプリキャッシュせず、`runtimeCaching`（`CacheFirst`, `sakuttodraw-cjk-fonts`）＋環境設定内の手動 DL / 削除とする。`manifestTransforms` で未使用チャンク（`CodeMirrorEditor-*`, `subset-shared*`, `subset-worker*`, `minimap-*`, Mermaid 未到達チャンク、5 ロケール以外の翻訳）を除外する。
+- `vite.config.ts` の `CJK_RUNTIME_FONT_DIRS` に含まれる CJK フォントパックはプリキャッシュせず、`runtimeCaching`（`CacheFirst`, `sakuttodraw-cjk-fonts`）＋環境設定内の手動 DL / 削除とする。Mermaid / Pele / CodeMirror はオフライン対応のため SW プリキャッシュ対象に含め、`manifestTransforms` で未使用チャンク（`subset-shared*`, `subset-worker*`, `minimap-*`, 5 ロケール以外の翻訳）を除外する。
 - `deleteLanguageFontSet` では `computeExclusiveFilesForDeletion` で他言語セットとの共有チャンクを保護し、`isLanguageSetCached` は `cache.keys()` で全チャンクを照合する。
 - UI 文言の追加・変更時は 5 ロケール（`en`, `ja-JP`, `zh-CN`, `zh-TW`, `ko-KR`）すべてを更新する。
 

@@ -1,0 +1,440 @@
+/* === SakuttoDraw Native-Matched Mermaid (TTDDialog) Enhancements === */
+
+/* Hide upstream verbose link-heavy description banner and default title (replaced by .exq-ttd-header-bar) */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-desc,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .dialog-mermaid-title {
+  display: none !important;
+}
+
+/* Dialog shell refinement */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .Island {
+  border-radius: 12px;
+  border: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.09));
+  padding-top: 0 !important;
+  padding-bottom: 16px !important;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .Dialog__close {
+  top: 12px;
+  right: 14px;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .Dialog__close + .Dialog__content {
+  margin-top: 0 !important;
+  height: 100% !important;
+  min-height: 0;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced.exq-ttd-fullscreen {
+  padding: 10px;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced.exq-ttd-fullscreen .Modal__content {
+  max-width: calc(100vw - 20px) !important;
+  width: calc(100vw - 20px) !important;
+  height: calc(100vh - 20px) !important;
+  height: calc(100dvh - 20px) !important;
+  max-height: calc(100dvh - 20px) !important;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced.exq-ttd-fullscreen .Island {
+  height: 100%;
+  max-height: 100%;
+}
+
+/* Header bar appended inside .ttd-dialog-tabs-root and ordered first via CSS */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-tabs-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-header-bar {
+  order: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 52px 10px 24px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.09));
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text-primary-color, #1b1b1f);
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-info-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-header-controls {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-content {
+  order: 1;
+  flex: 1 1 0%;
+  height: auto;
+  min-height: 0;
+  padding-inline: 24px;
+}
+
+@media screen and (max-width: 861px) {
+  .excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-header-bar {
+    padding: 10px 48px 10px 14px;
+  }
+
+  .excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-content {
+    padding-inline: 14px;
+  }
+}
+
+/* SakuttoDraw-matched segmented control */
+.exq-ttd-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 7px;
+  background: var(--color-surface-low, rgba(128, 128, 148, 0.14));
+}
+
+.exq-ttd-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--exq-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.exq-ttd-seg-btn:hover:not(.exq-active) {
+  color: var(--text-primary-color, #1b1b1f);
+}
+
+.exq-ttd-seg-btn.exq-active {
+  background: var(--island-bg-color, #ffffff);
+  color: var(--text-primary-color, #1b1b1f);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.excalidraw.theme--dark .exq-ttd-seg-btn.exq-active {
+  background: var(--color-surface-mid, #3a3a45);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Header icon buttons (? and Fullscreen) */
+.exq-ttd-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--exq-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.exq-ttd-icon-btn:hover {
+  background: var(--button-hover-bg, #f1f0ff);
+  color: var(--text-primary-color, #1b1b1f);
+}
+
+.exq-ttd-icon-btn.exq-active {
+  background: var(--color-surface-primary-container, #e0dfff);
+  color: var(--color-on-primary-container, #030064);
+}
+
+.exq-ttd-info-btn {
+  width: 24px;
+  height: 24px;
+}
+
+/* Compact supported-types popover */
+.exq-ttd-info-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: var(--exq-z-popover);
+  width: min(340px, calc(100vw - 48px));
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--island-bg-color, #ffffff);
+  color: var(--text-primary-color, #1b1b1f);
+  border: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.11));
+  box-shadow: var(--shadow-island, 0 8px 28px rgba(0, 0, 0, 0.16));
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.exq-ttd-info-heading {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.exq-ttd-info-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.exq-ttd-info-tag {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--color-surface-low, rgba(128, 128, 148, 0.12));
+  font-size: 11.5px;
+}
+
+.exq-ttd-info-hint {
+  padding-top: 8px;
+  border-top: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.09));
+  color: var(--exq-text-secondary);
+  font-size: 11.5px;
+}
+
+/* Panels flex layout + resizable splitter (override upstream width/height 100% / 50%) */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-panels {
+  display: flex !important;
+  flex: 1 1 0%;
+  height: auto;
+  min-height: 0;
+  gap: 0 !important;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-h"] .ttd-dialog-panels {
+  flex-direction: row;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-v"] .ttd-dialog-panels,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="code"] .ttd-dialog-panels,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="preview"] .ttd-dialog-panels {
+  flex-direction: column;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-panels > .ttd-dialog-panel {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-h"] .ttd-dialog-panels > .ttd-dialog-panel {
+  height: 100%;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-v"] .ttd-dialog-panels > .ttd-dialog-panel,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="code"] .ttd-dialog-panels > .ttd-dialog-panel,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="preview"] .ttd-dialog-panels > .ttd-dialog-panel {
+  width: 100%;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-panels > .ttd-dialog-panel:first-of-type {
+  order: 1;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .exq-ttd-splitter {
+  order: 2;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-panels > .ttd-dialog-panel:nth-of-type(2) {
+  order: 3;
+  flex: 1 1 0%;
+}
+
+/* Split sizes driven by CSS variables */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-h"] .ttd-dialog-panels > .ttd-dialog-panel:first-of-type {
+  flex: 0 0 var(--exq-ttd-split-h, 44%);
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-v"] .ttd-dialog-panels > .ttd-dialog-panel:first-of-type {
+  flex: 0 0 var(--exq-ttd-split-v, 42%);
+}
+
+/* Code-only mode: keep the 2nd panel's insert action footer visible while hiding preview canvas */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="code"] .ttd-dialog-panels > .ttd-dialog-panel:first-of-type {
+  flex: 1 1 0%;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="code"] .exq-ttd-splitter {
+  display: none;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="code"] .ttd-dialog-panels > .ttd-dialog-panel:nth-of-type(2) {
+  flex: 0 0 auto;
+  height: auto;
+  padding-top: 4px;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="code"] .ttd-dialog-output-wrapper {
+  display: none !important;
+}
+
+/* Preview-only mode */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="preview"] .ttd-dialog-panels > .ttd-dialog-panel:first-of-type,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="preview"] .exq-ttd-splitter {
+  display: none;
+}
+
+/* Splitter handle visuals */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-h"] .exq-ttd-splitter {
+  width: 14px;
+  cursor: col-resize;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-v"] .exq-ttd-splitter {
+  height: 14px;
+  cursor: row-resize;
+}
+
+.exq-ttd-splitter-pill {
+  border-radius: 999px;
+  background: var(--default-border-color, rgba(128, 128, 148, 0.35));
+  transition: background-color 0.14s ease, width 0.14s ease, height 0.14s ease;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-h"] .exq-ttd-splitter-pill {
+  width: 3px;
+  height: 36px;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced[data-exq-ttd-mode="split-v"] .exq-ttd-splitter-pill {
+  width: 36px;
+  height: 3px;
+}
+
+.exq-ttd-splitter:hover .exq-ttd-splitter-pill,
+.exq-ttd-splitter.exq-dragging .exq-ttd-splitter-pill {
+  background: var(--color-primary, #6965db);
+}
+
+/* Preview drag-to-pan & floating zoom bar */
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-wrapper {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-wrapper.exq-panning {
+  cursor: grabbing;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-wrapper:has(.ttd-dialog-output-error) {
+  cursor: auto;
+  user-select: text;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-wrapper:has(.ttd-dialog-output-error) .exq-ttd-zoom-bar {
+  display: none;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-canvas-container,
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-canvas-content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-canvas-content {
+  transform-origin: center center;
+}
+
+.excalidraw .Modal.Dialog.ttd-dialog.exq-ttd-enhanced .ttd-dialog-output-canvas-content > canvas.exq-ttd-sized-canvas {
+  flex-shrink: 0;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: fill;
+}
+
+.exq-ttd-zoom-bar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: var(--exq-z-popover);
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--island-bg-color, #ffffff);
+  border: 1px solid var(--default-border-color, rgba(0, 0, 0, 0.11));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.exq-ttd-zoom-btn {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary-color, #1b1b1f);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exq-ttd-zoom-btn:hover {
+  background: var(--button-hover-bg, #f1f0ff);
+}
+
+.exq-ttd-zoom-reset {
+  min-width: 44px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* Compact mobile header labels */
+@media (max-width: 640px) {
+  .exq-ttd-seg-label {
+    display: none;
+  }
+
+  .exq-ttd-seg-btn {
+    padding: 0 7px;
+  }
+}

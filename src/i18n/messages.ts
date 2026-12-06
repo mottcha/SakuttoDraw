@@ -24,6 +24,7 @@ export interface MessageCatalog {
   toolSticky: string;
   toolLasso: string;
   toolLock: string;
+  toolMermaid: string;
   resetCanvasTitle: string;
   copyToClipboard: string;
   saveAsImage: string;
@@ -54,6 +55,19 @@ export interface MessageCatalog {
   assistMidpointSnap: string;
   customSettings: string;
   customBehaviorTitle: string;
+  mermaidLayoutSplitH: string;
+  mermaidLayoutSplitV: string;
+  mermaidLayoutCode: string;
+  mermaidLayoutPreview: string;
+  mermaidFullscreenToggle: string;
+  mermaidInfoTitle: string;
+  mermaidInfoEditableHeading: string;
+  mermaidInfoEditableTypes: readonly string[];
+  mermaidInfoOtherHint: string;
+  mermaidSplitterTitle: string;
+  mermaidZoomIn: string;
+  mermaidZoomOut: string;
+  mermaidZoomReset: string;
   optAutoResetOnOpen: string;
   optSaveResetBackup: string;
   optTextAutoResize: string;
@@ -165,6 +179,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toolSticky: 'Sticky note',
     toolLasso: 'Lasso selection',
     toolLock: 'Keep using tool after drawing',
+    toolMermaid: 'Insert Mermaid diagram',
     resetCanvasTitle: 'Clear canvas',
     copyToClipboard: 'Copy to clipboard',
     saveAsImage: 'Save as image',
@@ -196,6 +211,28 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     assistMidpointSnap: 'Snap arrows to midpoint',
     customSettings: 'Custom settings',
     customBehaviorTitle: 'Behavior',
+    mermaidLayoutSplitH: 'Side by side',
+    mermaidLayoutSplitV: 'Stacked',
+    mermaidLayoutCode: 'Code',
+    mermaidLayoutPreview: 'Preview',
+    mermaidFullscreenToggle: 'Toggle fullscreen',
+    mermaidInfoTitle: 'Supported diagram types',
+    mermaidInfoEditableHeading: 'Converted to editable shapes',
+    mermaidInfoEditableTypes: [
+      'Flowchart',
+      'Sequence',
+      'Class',
+      'State',
+      'ER Diagram',
+      'Gantt',
+      'Quadrant',
+      'Timeline',
+    ],
+    mermaidInfoOtherHint: 'Other diagram types are inserted as hand-drawn SVG images.',
+    mermaidSplitterTitle: 'Drag to resize / Double-click to reset',
+    mermaidZoomIn: 'Zoom in',
+    mermaidZoomOut: 'Zoom out',
+    mermaidZoomReset: 'Reset position & zoom',
     optAutoResetOnOpen: 'Reset canvas on open',
     optSaveResetBackup: 'Save previous canvas before reset',
     optTextAutoResize: 'No fixed width on new text',
@@ -329,6 +366,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toolSticky: '付箋',
     toolLasso: 'なげなわ選択',
     toolLock: '作成後もツールを連続使用',
+    toolMermaid: 'Mermaid図を挿入',
     resetCanvasTitle: 'キャンバスをクリア',
     copyToClipboard: 'クリップボードにコピー',
     saveAsImage: '画像として保存',
@@ -359,6 +397,28 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     assistMidpointSnap: '矢印を中点にスナップ',
     customSettings: 'カスタム設定',
     customBehaviorTitle: '動作設定',
+    mermaidLayoutSplitH: '左右',
+    mermaidLayoutSplitV: '上下',
+    mermaidLayoutCode: 'コード',
+    mermaidLayoutPreview: 'プレビュー',
+    mermaidFullscreenToggle: '全画面表示を切り替え',
+    mermaidInfoTitle: '対応している図の種類',
+    mermaidInfoEditableHeading: '編集可能な図形に変換される図種',
+    mermaidInfoEditableTypes: [
+      'フローチャート',
+      'シーケンス図',
+      'クラス図',
+      '状態遷移図',
+      'ER図',
+      'ガントチャート',
+      '4象限チャート',
+      'タイムライン',
+    ],
+    mermaidInfoOtherHint: 'その他の図種（マインドマップ・円グラフなど）は手書き風フォントの SVG 画像として挿入されます。',
+    mermaidSplitterTitle: 'ドラッグでサイズ変更 / ダブルクリックでリセット',
+    mermaidZoomIn: '拡大',
+    mermaidZoomOut: '縮小',
+    mermaidZoomReset: '位置と拡大率をリセット',
     optAutoResetOnOpen: '起動時にキャンバスをリセット',
     optSaveResetBackup: 'リセット前に直前の状態を記録',
     optTextAutoResize: 'テキスト挿入時に固定幅にしない',
@@ -492,6 +552,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toolSticky: '便签',
     toolLasso: '套索选择',
     toolLock: '绘制后连续使用工具',
+    toolMermaid: '插入 Mermaid 图表',
     resetCanvasTitle: '清空画布',
     copyToClipboard: '复制到剪贴板',
     saveAsImage: '保存为图片',
@@ -522,6 +583,28 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     assistMidpointSnap: '箭头吸附到中点',
     customSettings: '自定义设置',
     customBehaviorTitle: '行为设置',
+    mermaidLayoutSplitH: '左右',
+    mermaidLayoutSplitV: '上下',
+    mermaidLayoutCode: '代码',
+    mermaidLayoutPreview: '预览',
+    mermaidFullscreenToggle: '切换全屏',
+    mermaidInfoTitle: '支持的图表类型',
+    mermaidInfoEditableHeading: '转换为可编辑图形的类型',
+    mermaidInfoEditableTypes: [
+      '流程图',
+      '时序图',
+      '类图',
+      '状态图',
+      'ER 图',
+      '甘特图',
+      '象限图',
+      '时间轴',
+    ],
+    mermaidInfoOtherHint: '其他类型将作为手写风格 SVG 图片插入。',
+    mermaidSplitterTitle: '拖动调整大小 / 双击重置',
+    mermaidZoomIn: '放大',
+    mermaidZoomOut: '缩小',
+    mermaidZoomReset: '重置位置与缩放',
     optAutoResetOnOpen: '打开时重置画布',
     optSaveResetBackup: '重置前备份上一个画布',
     optTextAutoResize: '插入文本时不固定宽度',
@@ -655,6 +738,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toolSticky: '便利貼',
     toolLasso: '套索選取',
     toolLock: '繪製後連續使用工具',
+    toolMermaid: '插入 Mermaid 圖表',
     resetCanvasTitle: '清除畫布',
     copyToClipboard: '複製到剪貼簿',
     saveAsImage: '儲存為圖片',
@@ -685,6 +769,28 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     assistMidpointSnap: '箭頭吸附至中點',
     customSettings: '自訂設定',
     customBehaviorTitle: '行為設定',
+    mermaidLayoutSplitH: '左右',
+    mermaidLayoutSplitV: '上下',
+    mermaidLayoutCode: '程式碼',
+    mermaidLayoutPreview: '預覽',
+    mermaidFullscreenToggle: '切換全螢幕',
+    mermaidInfoTitle: '支援的圖表類型',
+    mermaidInfoEditableHeading: '轉換為可編輯圖形的類型',
+    mermaidInfoEditableTypes: [
+      '流程圖',
+      '循序圖',
+      '類別圖',
+      '狀態圖',
+      'ER 圖',
+      '甘特圖',
+      '象限圖',
+      '時間軸',
+    ],
+    mermaidInfoOtherHint: '其他類型將作為手寫風格 SVG 圖片插入。',
+    mermaidSplitterTitle: '拖曳調整大小 / 雙擊重設',
+    mermaidZoomIn: '放大',
+    mermaidZoomOut: '縮小',
+    mermaidZoomReset: '重設位置與縮放',
     optAutoResetOnOpen: '開啟時重設畫布',
     optSaveResetBackup: '重設前備份上一個畫布',
     optTextAutoResize: '插入文字時不固定寬度',
@@ -818,6 +924,7 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     toolSticky: '스티커 메모',
     toolLasso: '올가미 선택',
     toolLock: '그린 후에도 도구 계속 사용',
+    toolMermaid: 'Mermaid 다이어그램 삽입',
     resetCanvasTitle: '캔버스 지우기',
     copyToClipboard: '클립보드에 복사',
     saveAsImage: '이미지로 저장',
@@ -848,6 +955,28 @@ const MESSAGES: Record<AppLang, MessageCatalog> = {
     assistMidpointSnap: '화살표를 중점에 스냅',
     customSettings: '사용자 설정',
     customBehaviorTitle: '동작 설정',
+    mermaidLayoutSplitH: '좌우',
+    mermaidLayoutSplitV: '상하',
+    mermaidLayoutCode: '코드',
+    mermaidLayoutPreview: '미리보기',
+    mermaidFullscreenToggle: '전체 화면 전환',
+    mermaidInfoTitle: '지원되는 다이어그램 유형',
+    mermaidInfoEditableHeading: '편집 가능한 도형으로 변환되는 유형',
+    mermaidInfoEditableTypes: [
+      '플로차트',
+      '시퀀스',
+      '클래스',
+      '상태',
+      'ER 다이어그램',
+      '간트',
+      '사분면',
+      '타임라인',
+    ],
+    mermaidInfoOtherHint: '기타 유형은 손글씨 스타일 SVG 이미지로 삽입됩니다.',
+    mermaidSplitterTitle: '드래그하여 크기 조절 / 더블클릭으로 초기화',
+    mermaidZoomIn: '확대',
+    mermaidZoomOut: '축소',
+    mermaidZoomReset: '위치 및 확대/축소 초기화',
     optAutoResetOnOpen: '시작 시 캔버스 초기화',
     optSaveResetBackup: '초기화 전 이전 캔버스 백업',
     optTextAutoResize: '텍스트 삽입 시 너비 고정 안 함',

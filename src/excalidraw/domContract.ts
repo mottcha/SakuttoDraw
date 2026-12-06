@@ -57,6 +57,17 @@ export const EXCALIDRAW_CLASSES = {
   mobileBorder: 'mobile-border',
   toolIconChecked: 'ToolIcon--checked',
   active: 'active',
+  ttdDialog: 'ttd-dialog',
+  ttdDialogTabsRoot: 'ttd-dialog-tabs-root',
+  ttdDialogContent: 'ttd-dialog-content',
+  dialogMermaidTitle: 'dialog-mermaid-title',
+  ttdDialogPanels: 'ttd-dialog-panels',
+  ttdDialogPanel: 'ttd-dialog-panel',
+  ttdDialogDesc: 'ttd-dialog-desc',
+  ttdDialogOutputWrapper: 'ttd-dialog-output-wrapper',
+  ttdDialogOutputCanvasContent: 'ttd-dialog-output-canvas-content',
+  ttdDialogOutputError: 'ttd-dialog-output-error',
+  dialogClose: 'Dialog__close',
 } as const;
 
 export const EXCALIDRAW_CTX_TESTIDS = {
@@ -131,6 +142,16 @@ export const EXCALIDRAW_SELECTORS = {
   strokePopupTrigger: '[data-openpopup="elementStroke"]',
   bgPopupTrigger: '[data-openpopup="elementBackground"]',
   canvasBgPopupTrigger: '[data-openpopup="canvasBackground"]',
+  ttdDialog: '.Modal.Dialog.ttd-dialog',
+  ttdDialogTabsRoot: '.ttd-dialog-tabs-root',
+  ttdDialogContent: '.ttd-dialog-content',
+  dialogMermaidTitle: '.dialog-mermaid-title',
+  ttdDialogClose: '.Dialog__close',
+  ttdDialogPanels: '.ttd-dialog-panels',
+  ttdDialogPanel: '.ttd-dialog-panel',
+  ttdDialogOutputWrapper: '.ttd-dialog-output-wrapper',
+  ttdDialogOutputCanvasContent: '.ttd-dialog-output-canvas-content',
+  ttdDialogOutputError: '.ttd-dialog-output-error',
 } as const;
 
 export const TESTID_TO_TOOL_TYPE: Readonly<Record<string, string>> = {

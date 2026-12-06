@@ -7,6 +7,7 @@ import { syncContextMenu } from './contextMenu';
 import { isEditableFocused } from './dom';
 import { syncExtraToolsMenu } from './extraToolsMenu';
 import { syncFontPicker } from './fontPicker';
+import { syncMermaidDialog } from './mermaidDialog';
 import {
   getActiveStrokeFillState,
   syncStylesPanelColorSwap,
@@ -46,6 +47,7 @@ export function syncUI(): void {
     syncExtraToolsMenu();
     syncFontPicker();
     syncContextMenu();
+    syncMermaidDialog();
   } finally {
     observer?.takeRecords();
   }

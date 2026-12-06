@@ -56,10 +56,20 @@ const CJK_RUNTIME_DIR_PATTERN = CJK_RUNTIME_FONT_DIRS.join('|');
 const CJK_FONT_CACHE_NAME = 'sakuttodraw-cjk-fonts';
 const CJK_FONT_URL_RE = new RegExp(`/fonts/(${CJK_RUNTIME_DIR_PATTERN})/.*\\.woff2$`, 'i');
 
+const MERMAID_PREVIEW_MIN_RESOLUTION = 2048;
+const MERMAID_PREVIEW_MAX_CANVAS_DIM = 4096;
+const MERMAID_PREVIEW_MAX_DIM_RE =
+  /maxWidthOrHeight\s*:\s*(Math\.max\(\s*([A-Za-z_$][\w$]*)\.offsetWidth\s*,\s*\2\.offsetHeight\s*\)\s*\*\s*\(\s*\2\.ownerDocument\.defaultView\?\.devicePixelRatio\s*\?\?\s*1\s*\))/g;
+
 function stripExcalidrawCdn(code: string): string | null {
+  const previewScaleExpr = `(w,h)=>Math.min(Math.max(2,(typeof window!=="undefined"&&window.devicePixelRatio)||1),${MERMAID_PREVIEW_MAX_CANVAS_DIM}/Math.max(1,w,h))`;
   const cleaned = code
     .replace(/`https:\/\/esm\.sh\/[\s\S]*?\/dist\/prod\/`/g, LOCAL_ASSET_BASE_EXPR)
-    .replace(/`https:\/\/esm\.sh\/[\s\S]*?\/dist\/dev\/`/g, LOCAL_ASSET_BASE_EXPR);
+    .replace(/`https:\/\/esm\.sh\/[\s\S]*?\/dist\/dev\/`/g, LOCAL_ASSET_BASE_EXPR)
+    .replace(
+      MERMAID_PREVIEW_MAX_DIM_RE,
+      `maxWidthOrHeight:Math.max(${MERMAID_PREVIEW_MIN_RESOLUTION},$1),scale:${previewScaleExpr}`,
+    );
   if (/esm\.sh\//i.test(cleaned)) {
     throw new Error('[sakuttodraw] Failed to strip all esm.sh CDN references from @excalidraw/excalidraw bundle');
   }
@@ -75,69 +85,10 @@ const SUPPORTED_LOCALE_PREFIXES = [
 ];
 
 const UNUSED_PRECACHE_CHUNK_PREFIXES = [
-  'assets/CodeMirrorEditor-',
   'assets/subset-shared',
   'assets/subset-worker',
   'assets/minimap-',
-  'assets/flowchart-',
-  'assets/sequence-',
-  'assets/class-',
-  'assets/er-',
-  'assets/state-',
-  'assets/gantt-',
-  'assets/quadrant-',
-  'assets/timeline-',
-  'assets/transformToExcalidrawSkeleton-',
-  'assets/helpers-',
 ];
-
-function computeUnusedMermaidChunks(): Set<string> {
-  const unused = new Set<string>();
-  const assetsDir = 'dist/assets';
-  if (!fs.existsSync(assetsDir)) return unused;
-
-  const jsFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'));
-  const codeMap = new Map(jsFiles.map((f) => [f, fs.readFileSync(`${assetsDir}/${f}`, 'utf8')]));
-  const mermaidEntry = jsFiles.find(
-    (f) => f.startsWith('index-') && !codeMap.get(f)?.includes('SakuttoDraw') && codeMap.get(f)?.includes('flowchart'),
-  );
-  if (!mermaidEntry) return unused;
-
-  // Find chunks reachable ONLY via Mermaid / CodeMirror / subset / minimap (not from app entry or Excalidraw core)
-  const appEntry = jsFiles.find((f) => f.startsWith('index-') && f !== mermaidEntry);
-  const coreEntry = jsFiles.find((f) => f.startsWith('percentages-'));
-  const coreReachable = new Set<string>();
-  const q = [appEntry, coreEntry].filter((x): x is string => Boolean(x));
-  const ignoredFromCore = (f: string) =>
-    f === mermaidEntry ||
-    f.startsWith('CodeMirrorEditor-') ||
-    f.startsWith('subset-shared') ||
-    f.startsWith('subset-worker') ||
-    f.startsWith('minimap-') ||
-    /^([a-z]{2,3}-[A-Z]{2,3}|kaa)-[A-Z0-9]{8}-/.test(f);
-
-  while (q.length > 0) {
-    const cur = q.shift()!;
-    if (coreReachable.has(cur)) continue;
-    coreReachable.add(cur);
-    const code = codeMap.get(cur) || '';
-    for (const m of code.matchAll(/\.\/([A-Za-z0-9._-]+\.js)/g)) {
-      const dep = m[1];
-      if (!codeMap.has(dep) || ignoredFromCore(dep) || coreReachable.has(dep)) continue;
-      q.push(dep);
-    }
-  }
-
-  for (const f of jsFiles) {
-    if (
-      !coreReachable.has(f) &&
-      !/^([a-z]{2,3}-[A-Z]{2,3}|kaa)-[A-Z0-9]{8}-/.test(f)
-    ) {
-      unused.add(`assets/${f}`);
-    }
-  }
-  return unused;
-}
 
 export default defineConfig({
   base: './',
@@ -224,13 +175,9 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         manifestTransforms: [
           (entries) => {
-            const unusedMermaidOrOptional = computeUnusedMermaidChunks();
             const manifest = entries.filter((entry) => {
-              // Exclude unused CodeMirror, WASM font subsetter, minimap, and unreachable Mermaid chunks
-              if (
-                unusedMermaidOrOptional.has(entry.url) ||
-                UNUSED_PRECACHE_CHUNK_PREFIXES.some((prefix) => entry.url.startsWith(prefix))
-              ) {
+              // Exclude unused WASM font subsetter and minimap chunks (keep Mermaid, Pele, and CodeMirror precached)
+              if (UNUSED_PRECACHE_CHUNK_PREFIXES.some((prefix) => entry.url.startsWith(prefix))) {
                 return false;
               }
               // Exclude unsupported locale bundles while keeping ja-JP, ko-KR, zh-CN, zh-TW (en is built-in)

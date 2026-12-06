@@ -7,6 +7,7 @@ import { awaitPendingBackupTasks, loadCanvasBackupMeta } from '../../services/ca
 import { createDefaultPrefs, resolveFontProfile, savePrefs } from '../../services/storageBridge';
 import { silently } from '../../utils/common';
 import { applySakuttoFontOverrides, refreshSceneTextFonts } from '../jpGlyphOverride';
+import { reapplyPeleSvgFontsInScene } from '../peleSvgFontInliner';
 import { REDACT_TOOL_CUSTOM_TYPE } from './constants';
 import { el } from './dom';
 
@@ -137,11 +138,13 @@ export function applyLanguage(nextLang: AppLang): void {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = nextLang;
   }
+  const nextProfile = resolveFontProfile(runtime.prefs);
   applySakuttoFontOverrides({
-    fontProfile: resolveFontProfile(runtime.prefs),
+    fontProfile: nextProfile,
     codeLigatures: runtime.prefs.codeLigatures,
   });
   void refreshSceneTextFonts(runtime.api);
+  reapplyPeleSvgFontsInScene(runtime.api, nextProfile);
   runtime.onLangChange?.(nextLang);
   notifyRuntimeChange();
   scheduleSync();
@@ -156,6 +159,7 @@ export function applyFontProfile(profile: FontProfile): void {
     codeLigatures: runtime.prefs.codeLigatures,
   });
   void refreshSceneTextFonts(runtime.api);
+  reapplyPeleSvgFontsInScene(runtime.api, profile);
   notifyRuntimeChange();
 }
 

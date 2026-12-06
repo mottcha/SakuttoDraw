@@ -276,4 +276,26 @@ describe('quickAnnotator desktop DOM sync, language switcher, and layout modes',
     expect(bindBtn.classList.contains('exq-on')).toBe(false);
     expect(bindBtn.getAttribute('aria-checked')).toBe('false');
   });
+
+  it('injects Mermaid diagram launcher in extra tools menu and opens ttd mermaid dialog', () => {
+    const updateScene = vi.fn();
+    attachExcalidrawAPI(createMockApi({ updateScene }));
+
+    document.body.innerHTML = `
+      <div class="dropdown-menu-container">
+        <button data-testid="toolbar-image"></button>
+      </div>
+    `;
+    expect(syncExtraToolsMenu()).toBe(true);
+
+    const mermaidBtn = document.querySelector<HTMLButtonElement>('[data-exq-extra-tool="mermaid"]');
+    expect(mermaidBtn).not.toBeNull();
+    mermaidBtn!.click();
+
+    expect(updateScene).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appState: { openDialog: { name: 'ttd', tab: 'mermaid' } },
+      }),
+    );
+  });
 });

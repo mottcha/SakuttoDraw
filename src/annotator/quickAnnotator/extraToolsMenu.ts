@@ -140,8 +140,26 @@ function buildQuickOptionsAccordion(): {
     acc.nest.append(row);
   }
 
+  const mermaidItem = makeDropdownActionItem({
+    className: 'exq-extra-mermaid-item',
+    attrs: {
+      'data-exq-extra-tool': 'mermaid',
+      title: t.toolMermaid,
+      'aria-label': t.toolMermaid,
+    },
+    icon: svgIcon('mermaid', 16, '0 0 24 24', 1.85),
+    label: t.toolMermaid,
+    onClick: () => {
+      sendEscape();
+      runtime.api?.updateScene({
+        appState: { openDialog: { name: 'ttd', tab: 'mermaid' } },
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+    },
+  });
+
   refreshAssist();
-  root.append(sep, acc.root);
+  root.append(sep, mermaidItem, acc.root);
   return { root, refreshAssist };
 }
 

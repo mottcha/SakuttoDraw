@@ -4,7 +4,7 @@ import path from 'node:path';
 const DIST_DIR = path.resolve(import.meta.dirname, '..', 'dist');
 const TEXT_EXT_RE = /\.(?:html|js|mjs|css|json|svg|txt|webmanifest)$/i;
 const FORBIDDEN_PATH_RE = /[A-Za-z]:[/\\]Users[/\\]|\/Users\/[A-Za-z0-9._-]+\//;
-const FORBIDDEN_SW_PATTERNS = [/mermaid/i, /minimap/i, /flowchart-/i, /sequence-/i, /erDiagram/i];
+const FORBIDDEN_SW_PATTERNS = [/minimap/i, /subset-shared/i, /subset-worker/i];
 
 function walkFiles(dir) {
   const out = [];
@@ -61,6 +61,7 @@ for (const pat of FORBIDDEN_SW_PATTERNS) {
 }
 
 const allFiles = walkFiles(DIST_DIR);
+let foundMermaidPreviewPatch = false;
 for (const filePath of allFiles) {
   const rel = path.relative(DIST_DIR, filePath).replace(/\\/g, '/');
   if (rel.endsWith('.map')) {
@@ -74,7 +75,17 @@ for (const filePath of allFiles) {
     if (FORBIDDEN_PATH_RE.test(content)) {
       fail(`Local absolute user path leaked into dist/${rel}`);
     }
+    if (
+      rel.endsWith('.js') &&
+      /maxWidthOrHeight\s*:\s*Math\.max\(\s*2048\b[\s\S]{0,200}scale\s*:/.test(content)
+    ) {
+      foundMermaidPreviewPatch = true;
+    }
   }
+}
+
+if (!foundMermaidPreviewPatch) {
+  fail('dist/ is missing the patched high-resolution Mermaid preview canvas config');
 }
 
 console.log(

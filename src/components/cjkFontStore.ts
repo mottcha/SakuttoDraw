@@ -7,8 +7,10 @@ import {
   getAllLanguageSetCacheStatuses,
 } from '../annotator/cjkFontManager';
 import { refreshSceneTextFonts, reloadErroredRegisteredFonts } from '../annotator/jpGlyphOverride';
+import { reapplyPeleSvgFontsInScene } from '../annotator/peleSvgFontInliner';
 import { runtime, showToast } from '../annotator/quickAnnotator/runtime';
 import { getMessages } from '../i18n/messages';
+import { resolveFontProfile } from '../services/storageBridge';
 
 export interface CjkUiSnapshot {
   statuses: Record<CjkLang, CjkSetStatus>;
@@ -147,6 +149,11 @@ export async function toggleLanguageFontCache(cjkLang: CjkLang, uiLang: AppLang)
     });
     reloadErroredRegisteredFonts();
     void refreshSceneTextFonts(runtime.api);
+    reapplyPeleSvgFontsInScene(
+      runtime.api,
+      resolveFontProfile(runtime.prefs),
+      { retryPartial: true },
+    );
     showToast(msgs.toastFontDownloaded(display));
   } else {
     updateSnapshot({

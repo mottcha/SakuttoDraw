@@ -14,6 +14,7 @@ import type {
   ThemeMode,
 } from './types/annotator';
 import { applySakuttoFontOverrides } from './annotator/jpGlyphOverride';
+import { schedulePeleSvgFontInlining } from './annotator/peleSvgFontInliner';
 import { REDACT_TOOL_CUSTOM_TYPE } from './annotator/quickAnnotator/constants';
 import { restoreTempFillIfToolChanged } from './annotator/quickAnnotator/fillSwap';
 import { bootQuickAnnotator } from './annotator/quickAnnotator/index';
@@ -357,6 +358,12 @@ export function App() {
         scheduleSync();
       }
 
+      schedulePeleSvgFontInlining(
+        runtime.api,
+        elements,
+        files,
+        resolveFontProfile(runtime.prefs),
+      );
       scheduleScenePersist(elements, appState as unknown as Record<string, unknown>, files);
     },
     [],

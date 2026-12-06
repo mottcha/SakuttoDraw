@@ -32,48 +32,49 @@ interface PendingFaceDecl {
   style?: string;
 }
 
+export interface InlineFontFacesOptions {
+  fetchFn?: typeof fetch | null;
+  registeredFonts?: RegisteredFontsMap;
+}
+
+export interface InlineFontFacesResult {
+  inlinedCount: number;
+  failedFetchCount: number;
+}
+
 /**
- * Inlines pre-split local WOFF2 font chunks matching the exact characters used
- * in the exported SVG, avoiding WASM/Emscripten `new Function` calls under strict CSP.
+ * Fetches and inlines local pre-split WOFF2 font chunks matching the provided
+ * font-family -> characters map into `<defs><style class="style-fonts">` of `svgNode`.
+ * Does not mutate the caller's `charsByFamily` map.
  */
-export async function inlinePreSplitFontsIntoSvg(
+export async function inlineFontFacesForCharMap(
   svgNode: SVGSVGElement,
-  elements: readonly ExcalidrawElement[],
+  charsByFamily: ReadonlyMap<number, ReadonlySet<string>>,
   {
     fetchFn = typeof fetch === 'function' ? fetch.bind(globalThis) : null,
     registeredFonts,
-  }: {
-    fetchFn?: typeof fetch | null;
-    registeredFonts?: RegisteredFontsMap;
-  } = {},
-): Promise<number> {
-  if (!fetchFn) return 0;
-
-  const charsByFamily = new Map<number, Set<string>>();
-  for (const el of elements) {
-    if (el.type === 'text' && !el.isDeleted) {
-      const textEl = el as ExcalidrawElement & { fontFamily?: number; originalText?: string; text?: string };
-      const familyId = textEl.fontFamily;
-      const content = textEl.originalText || textEl.text || '';
-      if (typeof familyId === 'number' && content) {
-        let charSet = charsByFamily.get(familyId);
-        if (!charSet) {
-          charSet = new Set();
-          charsByFamily.set(familyId, charSet);
-        }
-        for (const ch of content) charSet.add(ch);
-      }
-    }
+  }: InlineFontFacesOptions = {},
+): Promise<InlineFontFacesResult> {
+  if (!fetchFn || charsByFamily.size === 0) {
+    return { inlinedCount: 0, failedFetchCount: 0 };
   }
 
-  if (charsByFamily.size === 0) return 0;
+  const effectiveCharsByFamily = new Map<number, Set<string>>();
+  for (const [familyId, charSet] of charsByFamily.entries()) {
+    if (charSet.size > 0) {
+      effectiveCharsByFamily.set(familyId, new Set(charSet));
+    }
+  }
+  if (effectiveCharsByFamily.size === 0) {
+    return { inlinedCount: 0, failedFetchCount: 0 };
+  }
 
   const fontsMap = registeredFonts ?? Fonts.registered;
 
   // Include Xiaolai CJK fallback only for characters not already covered by Excalifont itself
   const xiaolaiId = findXiaolaiFamilyId(fontsMap);
   if (xiaolaiId !== null) {
-    const usedChars = charsByFamily.get(FONT_FAMILY.Excalifont);
+    const usedChars = effectiveCharsByFamily.get(FONT_FAMILY.Excalifont);
     if (usedChars) {
       const joined = Array.from(usedChars).join('');
       if (CJK_FALLBACK_CHAR_RE.test(joined)) {
@@ -81,10 +82,10 @@ export async function inlinePreSplitFontsIntoSvg(
         const excalifontRanges = (excalifontEntry?.fontFaces ?? [])
           .map((face) => face.fontFace?.unicodeRange)
           .filter((r): r is string => Boolean(r));
-        let fallbackSet = charsByFamily.get(xiaolaiId);
+        let fallbackSet = effectiveCharsByFamily.get(xiaolaiId);
         if (!fallbackSet) {
           fallbackSet = new Set();
-          charsByFamily.set(xiaolaiId, fallbackSet);
+          effectiveCharsByFamily.set(xiaolaiId, fallbackSet);
         }
         for (const ch of usedChars) {
           const coveredByPrimary = excalifontRanges.some((range) => matchesUnicodeRange(range, ch));
@@ -101,7 +102,7 @@ export async function inlinePreSplitFontsIntoSvg(
   const pendingDecls: PendingFaceDecl[] = [];
   const urlsToFetch = new Set<string>();
 
-  for (const [familyId, charSet] of charsByFamily.entries()) {
+  for (const [familyId, charSet] of effectiveCharsByFamily.entries()) {
     const entry = fontsMap.get(familyId);
     if (!entry || entry.metadata?.local) continue;
     const text = Array.from(charSet).join('');
@@ -126,11 +127,14 @@ export async function inlinePreSplitFontsIntoSvg(
     }
   }
 
-  if (pendingDecls.length === 0) return 0;
+  if (pendingDecls.length === 0) {
+    return { inlinedCount: 0, failedFetchCount: 0 };
+  }
 
   const dataUrlByUrl = new Map<string, string>();
   const fetchQueue = Array.from(urlsToFetch);
   let fetchCursor = 0;
+  let failedFetchCount = 0;
   const workerCount = Math.min(6, fetchQueue.length);
   if (workerCount > 0) {
     await Promise.all(
@@ -141,11 +145,15 @@ export async function inlinePreSplitFontsIntoSvg(
           const urlStr = fetchQueue[idx];
           try {
             const resp = await fetchFn(urlStr, { credentials: 'same-origin', cache: 'force-cache' });
-            if (!resp.ok) continue;
+            if (!resp.ok) {
+              failedFetchCount += 1;
+              continue;
+            }
             const buf = await resp.arrayBuffer();
             dataUrlByUrl.set(urlStr, `data:font/woff2;base64,${arrayBufferToBase64(buf)}`);
           } catch {
             // Skip unreadable chunk silently so SVG export always succeeds
+            failedFetchCount += 1;
           }
         }
       }),
@@ -167,7 +175,9 @@ export async function inlinePreSplitFontsIntoSvg(
     );
   }
 
-  if (declarations.length === 0) return 0;
+  if (declarations.length === 0) {
+    return { inlinedCount: 0, failedFetchCount };
+  }
 
   const doc = svgNode.ownerDocument || document;
   let defs = svgNode.querySelector('defs');
@@ -184,5 +194,37 @@ export async function inlinePreSplitFontsIntoSvg(
   const existingCss = styleEl.textContent ? `${styleEl.textContent}\n` : '';
   styleEl.textContent = `${existingCss}${declarations.join('\n')}`;
 
-  return declarations.length;
+  return { inlinedCount: declarations.length, failedFetchCount };
+}
+
+/**
+ * Inlines pre-split local WOFF2 font chunks matching the exact characters used
+ * in the exported SVG, avoiding WASM/Emscripten `new Function` calls under strict CSP.
+ */
+export async function inlinePreSplitFontsIntoSvg(
+  svgNode: SVGSVGElement,
+  elements: readonly ExcalidrawElement[],
+  options: InlineFontFacesOptions = {},
+): Promise<number> {
+  const charsByFamily = new Map<number, Set<string>>();
+  for (const el of elements) {
+    if (el.type === 'text' && !el.isDeleted) {
+      const textEl = el as ExcalidrawElement & { fontFamily?: number; originalText?: string; text?: string };
+      const familyId = textEl.fontFamily;
+      const content = textEl.originalText || textEl.text || '';
+      if (typeof familyId === 'number' && content) {
+        let charSet = charsByFamily.get(familyId);
+        if (!charSet) {
+          charSet = new Set();
+          charsByFamily.set(familyId, charSet);
+        }
+        for (const ch of content) charSet.add(ch);
+      }
+    }
+  }
+
+  if (charsByFamily.size === 0) return 0;
+
+  const { inlinedCount } = await inlineFontFacesForCharMap(svgNode, charsByFamily, options);
+  return inlinedCount;
 }

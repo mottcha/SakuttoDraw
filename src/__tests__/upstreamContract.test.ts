@@ -5,6 +5,7 @@ import { CJK_LANG_ORDER, cjkFontManifest } from '../annotator/cjkFontManager';
 import { jpFontManifest } from '../annotator/jpGlyphOverride';
 import {
   CTX_HIDDEN_TESTIDS,
+  EXCALIDRAW_CLASSES,
   EXCALIDRAW_CTX_TESTIDS,
   EXCALIDRAW_FONT_PICKER_TESTIDS,
   EXCALIDRAW_TESTIDS,
@@ -100,6 +101,33 @@ describe('upstream contracts & architecture invariants', () => {
     ]) {
       expect(bundleText.includes(id), `Missing upstream font picker testId: ${id}`).toBe(true);
     }
+    for (const cls of [
+      EXCALIDRAW_CLASSES.ttdDialog,
+      EXCALIDRAW_CLASSES.ttdDialogTabsRoot,
+      EXCALIDRAW_CLASSES.ttdDialogContent,
+      EXCALIDRAW_CLASSES.dialogMermaidTitle,
+      EXCALIDRAW_CLASSES.dialogClose,
+      EXCALIDRAW_CLASSES.ttdDialogPanels,
+      EXCALIDRAW_CLASSES.ttdDialogPanel,
+      EXCALIDRAW_CLASSES.ttdDialogDesc,
+      EXCALIDRAW_CLASSES.ttdDialogOutputWrapper,
+      EXCALIDRAW_CLASSES.ttdDialogOutputCanvasContent,
+      EXCALIDRAW_CLASSES.ttdDialogOutputError,
+    ]) {
+      expect(bundleText.includes(cls), `Missing upstream TTD dialog class: ${cls}`).toBe(true);
+    }
+
+    // Verify Mermaid preview canvas resolution formula patched in vite.config.ts
+    const previewResRe =
+      /maxWidthOrHeight\s*:\s*Math\.max\(\s*([A-Za-z_$][\w$]*)\.offsetWidth\s*,\s*\1\.offsetHeight\s*\)\s*\*\s*\(\s*\1\.ownerDocument\.defaultView\?\.devicePixelRatio\s*\?\?\s*1\s*\)/;
+    expect(previewResRe.test(bundleText), 'Missing Mermaid preview maxWidthOrHeight pattern in prod bundle').toBe(
+      true,
+    );
+    const devBundlePath = path.join(ROOT_DIR, 'node_modules', '@excalidraw', 'excalidraw', 'dist', 'dev', 'index.js');
+    const devBundleText = fs.readFileSync(devBundlePath, 'utf8');
+    expect(previewResRe.test(devBundleText), 'Missing Mermaid preview maxWidthOrHeight pattern in dev bundle').toBe(
+      true,
+    );
   });
 
   it('maintains strict index.html CSP without unsafe-eval, wasm-unsafe-eval, or inline scripts', () => {
