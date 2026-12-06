@@ -85,9 +85,9 @@ const FONT_SLOT_DEFS: readonly FontSlotDef[] = [
     ),
     getLabel: (t) => t.fontLabelPop,
     getSubtitle: (profile) => {
-      if (profile === 'ja') return 'Lilita One + Mochiy Pop P One';
-      if (profile === 'ko') return 'Lilita One + Jua';
-      if (profile === 'zh-CN') return 'Lilita One + SakuttoScPop';
+      if (profile === 'ja') return 'Lilita One + GenSenRounded2 PJP';
+      if (profile === 'ko') return 'Lilita One + Resource Han Rounded KR';
+      if (profile === 'zh-CN') return 'Lilita One + Resource Han Rounded CN';
       if (profile === 'zh-TW') return 'Lilita One + GenSenRounded2 TW';
       return 'Lilita One';
     },
@@ -184,8 +184,8 @@ const FONT_CREDITS: readonly FontCreditEntry[] = [
     getUsage: (t) => t.fontLabelPop,
   },
   {
-    name: 'Mochiy Pop P One',
-    author: 'The Mochiypop Project Authors',
+    name: 'SakuttoJpPop (subset of GenSenRounded2 PJP Heavy)',
+    author: 'Adobe / ButTaiwan',
     license: 'SIL OFL 1.1',
     getUsage: (t) => t.fontLabelPop,
   },
@@ -208,8 +208,8 @@ const FONT_CREDITS: readonly FontCreditEntry[] = [
     getUsage: (t) => `${t.fontLabelNormal} (KO)`,
   },
   {
-    name: 'SakuttoKoPop (subset of Jua)',
-    author: 'The Jua Project Authors (Woowa Brothers)',
+    name: 'SakuttoKoPop (subset of Resource Han Rounded KR Heavy)',
+    author: 'Cyano Hao / Adobe',
     license: 'SIL OFL 1.1',
     getUsage: (t) => `${t.fontLabelPop} (KO)`,
   },
@@ -226,8 +226,8 @@ const FONT_CREDITS: readonly FontCreditEntry[] = [
     getUsage: (t) => `${t.fontLabelNormal} (SC / TC)`,
   },
   {
-    name: 'SakuttoScPop (subset of LXGW 975 Yuan SC Bold)',
-    author: 'LXGW / Adobe / Tamcy / Takushun Wu / Chun yu Yao / Ek Type',
+    name: 'SakuttoScPop (subset of Resource Han Rounded CN Heavy)',
+    author: 'Cyano Hao / Adobe',
     license: 'SIL OFL 1.1',
     getUsage: (t) => `${t.fontLabelPop} (SC)`,
   },

@@ -59,8 +59,8 @@
   - 영문 Excalifont의 필기감과 잘 어우러지는 친근한 한국어 손글씨 서체 적용
 - **표준**: SakuttoKoSans (`Pretendard 600` 기반)
   - 문서, UI 설명, 화면 공유에서도 깔끔하고 가독성이 뛰어난 Pretendard SemiBold 기반 서브셋
-- **팝**: Lilita One + Jua (`SakuttoKoPop`)
-  - 영문 Lilita One과 조화를 이루는, 제목과 강조에 눈에 띄는 배달의민족 주아체 적용
+- **팝**: Lilita One + Resource Han Rounded KR (`SakuttoKoPop`, Heavy)
+  - 영문 Lilita One과 굵기·둥근 인상이 조화를 이루는 극태 둥근 고딕을 적용(현대 한글 11,172자 전체 지원)
 - **코드**: SakuttoKoCode / SakuttoKoCode LG (`D2Coding v1.4.0` 기반)
   - 영문·한글 1:2 고정폭 정렬과 프로그래밍 합자(Ligatures) ON/OFF 지원
 - **코드(손글씨)**: Comic Shanns (1:2) + Gamja Flower (`SakuttoKoHand`)

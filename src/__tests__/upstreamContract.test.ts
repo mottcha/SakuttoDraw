@@ -148,7 +148,7 @@ describe('upstream contracts & architecture invariants', () => {
       'Xiaolai',
       'SetoJP',
       'BizUdpGothic',
-      'MochiyPop',
+      'JpPop',
       'SakuttoCode',
       'ComicShannsMono500',
       'KoHand',

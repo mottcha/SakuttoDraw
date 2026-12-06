@@ -37,7 +37,7 @@ const CJK_RUNTIME_FONT_DIRS = [
   'Xiaolai',
   'SetoJP',
   'BizUdpGothic',
-  'MochiyPop',
+  'JpPop',
   'SakuttoCode',
   'ComicShannsMono500',
   'KoHand',

@@ -77,8 +77,10 @@ function buildManifestUrlSet(baseUrl?: string): Set<string> {
   return validUrls;
 }
 
+// Includes retired legacy font directories (e.g. MochiyPop) so `pruneStale` cleans up
+// orphaned cache entries left over from earlier versions.
 const RUNTIME_CACHED_FONT_URL_RE =
-  /\/fonts\/(Xiaolai|SetoJP|BizUdpGothic|MochiyPop|SakuttoCode|KoHand|KoSans|KoPop|KoCode|ScSans|ScPop|ScCode|TwHand|TwSans|TwPop|TwCode)\/.*\.woff2$/i;
+  /\/fonts\/(Xiaolai|SetoJP|BizUdpGothic|JpPop|MochiyPop|SakuttoCode|KoHand|KoSans|KoPop|KoCode|ScSans|ScPop|ScCode|TwHand|TwSans|TwPop|TwCode)\/.*\.woff2$/i;
 
 export async function getAllLanguageSetCacheStatuses({
   cacheStorage = typeof caches !== 'undefined' ? caches : null,

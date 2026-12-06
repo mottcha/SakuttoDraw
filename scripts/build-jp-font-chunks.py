@@ -24,7 +24,8 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib.instancer import instantiateVariableFont
 
 REQUIRED_VERIFY_CODEPOINTS = {
@@ -218,8 +219,17 @@ def build_core_symbols_for_charset(charset: str, available_cps: set[int]) -> lis
     return cps
 
 
-def build_jis_x_0208_kanji_tiers() -> tuple[list[int], list[int]]:
-    """Return (level1_kanji, level2_kanji) codepoints from JIS X 0208 (EUC-JP)."""
+# Practical Japanese kanji outside JIS X 0208 (2010 Joyo Kanji / Hyogai / CP932 / common jinmei)
+JA_EXTRA_KANJI = (
+    "𠮟剝塡頰俱吞噓屛幷瘦繫萊蔣蟬蠟軀醬醱顚鷗麴嚙"
+    "髙﨑𠮷彅塚德瀨摑搔繡禱"
+    "神祥福都侮僧免勉勤卑喝嘆器塀墨層屮悔慨憎"
+    "懲敏既暑梅海渚漢煮爫琢碑社祉祈祐祖祝禍禎穀突節練縉繁署者臭艹艹著褐視謁謹賓贈辶逸難響頻"
+)
+
+
+def build_jis_x_0208_kanji_tiers(available_cps: set[int] | None = None) -> tuple[list[int], list[int]]:
+    """Return (level1_kanji, level2_kanji_plus_extra) codepoints from JIS X 0208 + practical extras."""
     level1: list[int] = []
     level2: list[int] = []
     seen: set[int] = set()
@@ -240,6 +250,14 @@ def build_jis_x_0208_kanji_tiers() -> tuple[list[int], list[int]]:
                 level1.append(cp)
             else:
                 level2.append(cp)
+    for ch in JA_EXTRA_KANJI:
+        cp = ord(ch)
+        if cp in seen:
+            continue
+        if available_cps is not None and cp not in available_cps:
+            continue
+        seen.add(cp)
+        level2.append(cp)
     return level1, level2
 
 
@@ -391,12 +409,56 @@ def _scale_glyf_uniform(font: TTFont, scale: float) -> None:
     font["hhea"].advanceWidthMax = max((adv for adv, _ in hmtx.metrics.values()), default=0)
 
 
+def optimize_ttf_for_windows_aa(font: TTFont) -> bool:
+    """Strip legacy TrueType hinting and enable DirectWrite symmetric grayscale AA.
+
+    No-op for CFF/OTF fonts (returns False).
+    """
+    if "glyf" not in font:
+        return False
+
+    for tbl in ("fpgm", "prep", "cvt "):
+        if tbl in font:
+            del font[tbl]
+
+    glyf = font["glyf"]
+    for gname in font.getGlyphOrder():
+        glyph = glyf[gname]
+        if hasattr(glyph, "program") and glyph.program is not None:
+            empty_prog = ttProgram.Program()
+            empty_prog.fromBytecode(b"")
+            glyph.program = empty_prog
+
+    if "maxp" in font and getattr(font["maxp"], "tableVersion", 0) == 0x00010000:
+        maxp = font["maxp"]
+        maxp.maxZones = 1
+        maxp.maxTwilightPoints = 0
+        maxp.maxStorage = 0
+        maxp.maxFunctionDefs = 0
+        maxp.maxInstructionDefs = 0
+        maxp.maxStackElements = 0
+        maxp.maxSizeOfInstructions = 0
+
+    gasp = newTable("gasp")
+    gasp.version = 1
+    gasp.gaspRange = {0xFFFF: 0x000A}  # GASP_DOGRAY | GASP_SYMMETRIC_SMOOTHING
+    font["gasp"] = gasp
+
+    if "head" in font:
+        # Clear bits 2 (instructions depend on point size), 3 (force PPEM integer),
+        # and 4 (instructions may alter advance width)
+        font["head"].flags &= ~0x001C
+
+    return True
+
+
 def subset_to_woff2_bytes(
     src_path: pathlib.Path,
     codepoints: list[int],
     keep_ligatures: bool = False,
     rename_family: str = "",
     scale_glyphs: float = 1.0,
+    strip_tt_hints: bool = True,
 ) -> bytes:
     font = TTFont(str(src_path), recalcBBoxes=False, recalcTimestamp=False)
     options = Options()
@@ -411,6 +473,8 @@ def subset_to_woff2_bytes(
     options.notdef_outline = True
     options.recalc_bounds = False
     options.recalc_timestamp = False
+    if strip_tt_hints and "glyf" in font:
+        options.hinting = False
     options.drop_tables += ["DSIG"]
 
     subsetter = Subsetter(options=options)
@@ -421,6 +485,9 @@ def subset_to_woff2_bytes(
         _scale_glyf_uniform(font, scale_glyphs)
         font.recalcBBoxes = True
 
+    if strip_tt_hints:
+        optimize_ttf_for_windows_aa(font)
+
     if rename_family:
         _rename_family_records(font, rename_family)
 
@@ -428,6 +495,80 @@ def subset_to_woff2_bytes(
     font.save(buf)
     font.close()
     return buf.getvalue()
+
+
+def _replace_hash_in_filename(filename: str, new_digest: str) -> str:
+    stem = filename[:-6] if filename.endswith(".woff2") else filename
+    parts = stem.rsplit("-", 1)
+    if len(parts) == 2 and len(parts[1]) == 8 and all(c in "0123456789abcdef" for c in parts[1].lower()):
+        return f"{parts[0]}-{new_digest}.woff2"
+    return f"{stem}-{new_digest}.woff2"
+
+
+def optimize_aa_dir(target_dir: pathlib.Path) -> int:
+    """In-place optimize existing TrueType WOFF2 chunks in a font pack directory for Windows AA."""
+    manifest_path = target_dir / "manifest.json"
+    if not target_dir.is_dir() or not manifest_path.is_file():
+        print(f"ERROR: Font pack directory or manifest.json not found: {target_dir}", file=sys.stderr)
+        return 1
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    chunks = manifest.get("chunks", [])
+    if not isinstance(chunks, list) or not chunks:
+        print(f"ERROR: No chunks found in manifest: {manifest_path}", file=sys.stderr)
+        return 1
+
+    def _process_entry(entry: dict) -> tuple[bool, int]:
+        rel = str(entry.get("file", ""))
+        old_name = pathlib.Path(rel).name
+        old_path = target_dir / old_name
+        if not old_path.is_file():
+            raise FileNotFoundError(f"Missing chunk file: {old_path}")
+        font = TTFont(str(old_path), recalcBBoxes=False, recalcTimestamp=False)
+        changed = optimize_ttf_for_windows_aa(font)
+        if not changed:
+            font.close()
+            return False, old_path.stat().st_size
+        font.flavor = "woff2"
+        buf = io.BytesIO()
+        font.save(buf)
+        font.close()
+        woff2_bytes = buf.getvalue()
+        digest = hashlib.sha256(woff2_bytes).hexdigest()[:8]
+        new_name = _replace_hash_in_filename(old_name, digest)
+        new_path = target_dir / new_name
+        new_path.write_bytes(woff2_bytes)
+        if new_path != old_path and old_path.exists():
+            old_path.unlink()
+        parent_rel = rel.rsplit("/", 1)[0] if "/" in rel else ""
+        entry["file"] = f"{parent_rel}/{new_name}" if parent_rel else new_name
+        entry["bytes"] = len(woff2_bytes)
+        return True, len(woff2_bytes)
+
+    total_bytes = 0
+    optimized_count = 0
+    for chunk in chunks:
+        changed, size = _process_entry(chunk)
+        total_bytes += size
+        if changed:
+            optimized_count += 1
+
+    manifest["totalBytes"] = total_bytes
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    lg_manifest_path = target_dir / "latin-lg-manifest.json"
+    if lg_manifest_path.is_file():
+        lg_manifest = json.loads(lg_manifest_path.read_text(encoding="utf-8"))
+        changed, _ = _process_entry(lg_manifest)
+        if changed:
+            optimized_count += 1
+        lg_manifest_path.write_text(json.dumps(lg_manifest, indent=2) + "\n", encoding="utf-8")
+
+    print(
+        f"[build-jp-font-chunks] Optimized {optimized_count} TTF chunks for Windows AA "
+        f"({total_bytes / 1024:.1f} KB) in {target_dir}"
+    )
+    return 0
 
 
 def scale_mono_x_dir(
@@ -500,6 +641,7 @@ def scale_mono_x_dir(
         font["hhea"].advanceWidthMax = max(adv for adv, _ in hmtx.metrics.values())
         if "OS/2" in font:
             font["OS/2"].xAvgCharWidth = target_adv
+        optimize_ttf_for_windows_aa(font)
         font.flavor = "woff2"
         buf = io.BytesIO()
         font.save(buf)
@@ -655,7 +797,20 @@ def main() -> int:
     parser.add_argument("--scale-mono-x-dir", default="", help="Directory of WOFF2 files to horizontally scale cleanly to exact target-adv")
     parser.add_argument("--orig-adv", type=int, default=550, help="Original advance width for --scale-mono-x-dir")
     parser.add_argument("--target-adv", type=int, default=500, help="Target advance width for --scale-mono-x-dir")
+    parser.add_argument(
+        "--keep-tt-hints",
+        action="store_true",
+        help="Keep legacy TrueType hinting and gasp table instead of optimizing for Windows DirectWrite AA",
+    )
+    parser.add_argument(
+        "--optimize-aa-dir",
+        default="",
+        help="In-place optimize existing TrueType WOFF2 chunks in a font pack directory for Windows DirectWrite AA",
+    )
     args = parser.parse_args()
+
+    if args.optimize_aa_dir:
+        return optimize_aa_dir(pathlib.Path(args.optimize_aa_dir).resolve())
 
     if args.extract_range:
         return extract_woff2_range(
@@ -741,6 +896,7 @@ def _run_build_with_source(
             keep_ligatures=args.keep_ligatures,
             rename_family=args.rename_family,
             scale_glyphs=args.scale_glyphs,
+            strip_tt_hints=not args.keep_tt_hints,
         )
         digest = hashlib.sha256(woff2_bytes).hexdigest()[:8]
         filename = f"{prefix}-00-{tag}-{digest}.woff2"
@@ -778,7 +934,7 @@ def _run_build_with_source(
     core_set = set(core_cps)
 
     if charset == "ja":
-        level1_raw, level2_raw = build_jis_x_0208_kanji_tiers()
+        level1_raw, level2_raw = build_jis_x_0208_kanji_tiers(valid_cps)
         core_tag, t1_tag, t2_tag = "kana", "jis1", "jis2"
         t2_chunk_size = args.kanji_per_chunk
     elif charset == "ko":
@@ -808,7 +964,7 @@ def _run_build_with_source(
     ]
 
     if charset == "ja":
-        if args.strict_jis_count and (len(level1_cps) != 2965 or len(level2_cps) != 3390):
+        if args.strict_jis_count and (len(level1_cps) != 2965 or len(level2_cps) < 3390):
             print(
                 f"ERROR: Unexpected JIS X 0208 kanji count (L1={len(level1_cps)}, L2={len(level2_cps)})",
                 file=sys.stderr,
@@ -867,6 +1023,7 @@ def _run_build_with_source(
             keep_ligatures=args.keep_ligatures,
             rename_family=args.rename_family,
             scale_glyphs=args.scale_glyphs,
+            strip_tt_hints=not args.keep_tt_hints,
         )
         digest = hashlib.sha256(woff2_bytes).hexdigest()[:8]
         filename = f"{prefix}-{idx:02d}-{tag}-{digest}.woff2"
