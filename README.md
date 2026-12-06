@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Local-first screenshot annotation &amp; whiteboard PWA based on Excalidraw.<br />
+  Local-first screenshot annotation &amp; whiteboard PWA built on Excalidraw.<br />
   Zero external requests · Offline-ready · Japanese, Korean &amp; Chinese fonts
 </p>
 
@@ -31,23 +31,22 @@
 
 ---
 
-## What's Changed from Excalidraw
+## Features
 
-- **Paste, annotate, copy.**  
-  Draw with the pen, hide secrets with Blackout, and copy or save as PNG / SVG — all in one click.
+- **Paste, annotate, copy razor-sharp.**  
+  Draw with the pen, redact sensitive info with Blackout, and copy or save as PNG / SVG in one click. Export resolution scales automatically to match your pasted images and text.
 
-- **Write cleanly in Japanese, Korean, and Chinese.**  
-  All five styles — Hand-drawn, Normal, Pop, Code, and Code (Hand-drawn) — come with matching fonts for each language.
+- **Fresh canvas every time. Restore anytime.**  
+  Opens to a blank canvas so you can start drawing right away. Your previous work is saved automatically, so you can pick up right where you left off.
+
+- **Clean typography for Japanese, Korean, and Chinese.**  
+  All five font styles — Hand-drawn, Normal, Pop, Code, and Code (Hand-drawn) — include dedicated fonts for each language.
 
 - **Zero external requests.**  
-  No cloud sync or external CDNs — every asset, including fonts, is self-hosted, with a strict CSP blocking outbound requests.
+  No cloud sync, no external CDNs. Every asset — including fonts — is self-hosted, and a strict CSP blocks all outbound traffic.
 
 - **Works completely offline.**  
-  Install as a PWA to use offline, and download or delete only the font packs you need.
-
-- **Open fast, wrap up fast.**  
-  Start right away with auto-reset on open, previous canvas restore, and skipped confirmation dialogs.  
-  Swap stroke and fill colors in one click, and auto-adjust export settings by mode.
+  Install as a PWA for full offline use, and download or remove language font packs on demand.
 
 ## Fonts
 
@@ -56,17 +55,17 @@
 </p>
 
 - **Hand-drawn**: Excalifont
-  - Excalidraw's signature sketchy hand-drawn typeface
+  - Excalidraw's signature hand-drawn typeface
 - **Normal**: Nunito
   - Clean, readable sans-serif ideal for specs, docs, and callouts
 - **Pop**: Lilita One
   - Bold display font for standout headings and emphasis
 - **Code**: Cascadia Code / Cascadia Mono
-  - Clean monospace coding font with toggleable programming ligatures
+  - Crisp monospace coding font with toggleable programming ligatures
 - **Code (Hand-drawn)**: Comic Shanns
-  - Friendly sketchy monospace for quick terminal notes and command snippets
+  - Friendly hand-drawn monospace for quick terminal notes and command snippets
 
-> **Other language fonts**: Change the preferred font in settings to switch to [Japanese](docs/README.ja.md), [Korean](docs/README.ko.md), [Simplified Chinese](docs/README.zh-CN.md), or [Traditional Chinese](docs/README.zh-TW.md) fonts (each link includes the full font list and showcase).
+> **Other language fonts**: Change **Preferred fonts** in settings to switch to [Japanese](docs/README.ja.md), [Korean](docs/README.ko.md), [Simplified Chinese](docs/README.zh-CN.md), or [Traditional Chinese](docs/README.zh-TW.md) (each page includes the full font list and showcase).
 
 ---
 
@@ -79,11 +78,10 @@ npm run test     # Run tests
 npm run build    # Production build (dist/)
 ```
 
-Pushes to `main` automatically deploy to GitHub Pages via `.github/workflows/deploy.yml`.
-
 ---
 
 ## License & Credits
 
-- The source code of this repository is released under the [MIT License](LICENSE).
-- Powered by [@excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) (MIT License). Copyright notices and full license texts for bundled OSS libraries and fonts are listed in [THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt).
+- **Source code**: [MIT License](LICENSE)
+- **Drawing engine**: [@excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) (MIT License)
+- **OSS & bundled fonts**: See [THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt) for copyright notices and full license texts.
