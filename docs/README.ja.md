@@ -59,8 +59,8 @@
   - Excalidraw 採用の Xiaolai Font では一部漢字が中国語字形になるため、元となった瀬戸フォントから誤字修正された KosefontP-JP を採用
 - **標準**: BIZ UDPGothic Bold
   - フォーマルな場面や資料でも読みやすいモダンな UD フォントを採用
-- **ポップ**: Lilita One + Mochiy Pop P One
-  - 日本語フォールバックがない Lilita One に、見出しや強調に映えるポップ書体を追加
+- **ポップ**: Lilita One + GenSenRounded2 PJP（源泉丸ゴシック Heavy）
+  - 日本語フォールバックがない Lilita One に、太さ・丸みのバランスが揃う極太丸ゴシックを追加
 - **コード**: SakuttoCode / SakuttoCode LG（UDEV Gothic ベース）
   - 半角 1:2 揃え・罫線文字・合字（リガチャ）ON/OFF に対応
   - UDEV Gothic / LG をベースにサブセット化（OFL 1.1 の RFN 条項に従い改称）

@@ -59,8 +59,8 @@
   - 兼具手写亲和力与清晰字形，与 Excalifont 风格自然融合
 - **标准**: Noto Sans SC SemiBold（思源黑体）
   - 适用于技术文档、说明图解与屏幕演示的现代无衬线黑体
-- **POP体**: Lilita One + SakuttoScPop（基于霞鹜 975 圆体 Bold）
-  - 弥补 Lilita One 缺少中文回退的不足，圆润饱满，适合醒目标题与重点强调
+- **POP体**: Lilita One + Resource Han Rounded CN（资源圆体 Heavy）
+  - 弥补 Lilita One 缺少中文回退的不足，字重与圆润风格匹配，适合醒目标题与重点强调
 - **代码**: Sarasa Mono SC / Sarasa Fixed SC（更纱黑体）
   - 支持中西文 1:2 严格等宽对齐、制表符与编程连字（Ligatures）开关
 - **代码（手写风）**: Comic Shanns (1:2) + Xiaolai（小赖字体）
