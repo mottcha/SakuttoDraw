@@ -168,7 +168,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
 
   const setoJp = syncFontPackDir(projectRoot, destFontsDir, 'SetoJP', registerRange);
   const bizUdpGothic = syncFontPackDir(projectRoot, destFontsDir, 'BizUdpGothic', registerRange);
-  const mochiyPop = syncFontPackDir(projectRoot, destFontsDir, 'MochiyPop', registerRange);
+  const jpPop = syncFontPackDir(projectRoot, destFontsDir, 'JpPop', registerRange);
   const sakuttoCode = syncFontPackDir(projectRoot, destFontsDir, 'SakuttoCode', registerRange);
   const sakuttoCodeLgLatin = syncCodeLigatureLatin(projectRoot, destFontsDir, 'SakuttoCode', registerRange);
 
@@ -239,7 +239,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
   for (const [setKey, chunks] of [
     ['ja', setoJp.chunks],
     ['jaStandard', bizUdpGothic.chunks],
-    ['jaPop', mochiyPop.chunks],
+    ['jaPop', jpPop.chunks],
     ['jaCode', [sakuttoCodeLgLatin, ...sakuttoCode.chunks]],
     ['koHand', koHand.chunks],
     ['koStandard', koSans.chunks],
@@ -333,7 +333,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
   const jpManifestPath = path.join(generatedDir, 'jpFontManifest.json');
   const jpChunksCompact = stripChunkBytes(setoJp.chunks);
   const bizCompact = compactPack(bizUdpGothic);
-  const mochiyCompact = compactPack(mochiyPop);
+  const jpPopCompact = compactPack(jpPop);
   const sakuttoCompact = compactPack(sakuttoCode);
   const comicCompact = compactPack(comicShannsMono500);
   const lgCompact = compactRef(sakuttoCodeLgLatin);
@@ -368,7 +368,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
         ranges,
         chunks: jpChunksCompact,
         bizUdpGothic: bizCompact,
-        mochiyPop: mochiyCompact,
+        jpPop: jpPopCompact,
         sakuttoCode: sakuttoCompact,
         sakuttoCodeLgLatin: lgCompact,
         comicShannsMono500: comicCompact,
@@ -390,7 +390,7 @@ export function syncExcalidrawAssets(projectRoot = rootDir) {
     ranges,
     jpChunks: jpChunksCompact,
     bizUdpGothic: bizCompact,
-    mochiyPop: mochiyCompact,
+    jpPop: jpPopCompact,
     sakuttoCode: sakuttoCompact,
     sakuttoCodeLgLatin: lgCompact,
     comicShannsMono500: comicCompact,

@@ -40,7 +40,7 @@ describe('sync-excalidraw-assets generated manifests', () => {
 
     checkChunks(jpFontManifest.chunks, 'SetoJP');
     checkChunks(jpFontManifest.bizUdpGothic?.chunks, 'BizUdpGothic');
-    checkChunks(jpFontManifest.mochiyPop?.chunks, 'MochiyPop');
+    checkChunks(jpFontManifest.jpPop?.chunks, 'JpPop');
     checkChunks(jpFontManifest.sakuttoCode?.chunks, 'SakuttoCode');
     checkChunks(jpFontManifest.comicShannsMono500?.chunks, 'ComicShannsMono500');
 

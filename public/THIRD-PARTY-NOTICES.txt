@@ -767,13 +767,13 @@ The following fonts are self-hosted in this distribution:
 - KosefontP-JP / SetoFont (fonts/SetoJP/) — Copyright (c) 2003-2014 Nozomi Seto (瀬戸のぞみ), Copyright (c) 2020-2024 LXGW — SIL Open Font License 1.1
 - BIZ UDPGothic Bold (fonts/BizUdpGothic/) — Copyright 2022 The BIZ UDGothic Project Authors (https://github.com/googlefonts/morisawa-biz-ud-gothic) — SIL Open Font License 1.1
 - SakuttoCode (fonts/SakuttoCode/, subset of UDEV Gothic) — Copyright 2022 Yuko Otawara / The JetBrains Mono Project Authors / The BIZ UDGothic Project Authors / Ryan L McIntyre (Nerd Fonts) — SIL Open Font License 1.1
-- Mochiy Pop P One (fonts/MochiyPop/) — Copyright 2020 The Mochiypop Project Authors (https://github.com/fontdasu/Mochiypop) — SIL Open Font License 1.1
+- SakuttoJpPop (fonts/JpPop/, subset of GenSenRounded2 PJP Heavy) — Copyright 2014-2019 Adobe / ButTaiwan — SIL Open Font License 1.1
 - SakuttoKoHand (fonts/KoHand/, subset of Gamja Flower) — Copyright (c) YoonDesign Inc. — SIL Open Font License 1.1
 - SakuttoKoSans (fonts/KoSans/, subset of Pretendard SemiBold) — Copyright (c) 2021 Kil Hyung-jin / Adobe / The Inter Project Authors / The M+ FONTS Project Authors — SIL Open Font License 1.1
-- SakuttoKoPop (fonts/KoPop/, subset of Jua) — Copyright 2018 The Jua Project Authors (Woowa Brothers) — SIL Open Font License 1.1
+- SakuttoKoPop (fonts/KoPop/, subset of Resource Han Rounded KR Heavy) — Copyright 2018-2022 Cyano Hao / Copyright 2014-2021 Adobe — SIL Open Font License 1.1
 - SakuttoKoCode (fonts/KoCode/, subset of D2Coding / D2CodingLigature v1.4.0) — Copyright (c) 2015 NAVER Corporation — SIL Open Font License 1.1
 - SakuttoScSans (fonts/ScSans/, subset of Noto Sans SC SemiBold) — Copyright 2014-2024 Google Inc. / Adobe — SIL Open Font License 1.1
-- SakuttoScPop (fonts/ScPop/, subset of LXGW 975 Yuan SC Bold) — Copyright 2020-2026 LXGW / Adobe / Tamcy / Takushun Wu / Chun yu Yao / Ek Type — SIL Open Font License 1.1
+- SakuttoScPop (fonts/ScPop/, subset of Resource Han Rounded CN Heavy) — Copyright 2018-2022 Cyano Hao / Copyright 2014-2021 Adobe — SIL Open Font License 1.1
 - SakuttoScCode (fonts/ScCode/, subset of Sarasa Fixed/Mono SC) — Copyright (c) 2015-2025 Renzhi Li (Belleve Invis) / The Inter Project Authors / Adobe / Google Inc. — SIL Open Font License 1.1
 - SakuttoTwHand (fonts/TwHand/, subset of cjkFonts AllSeto v1.11 / SetoFont derivative) — Copyright (c) 2020 cjkFonts.io / Nozomi Seto (瀬戸のぞみ) — SIL Open Font License 1.1
 - SakuttoTwSans (fonts/TwSans/, subset of Noto Sans TC SemiBold) — Copyright 2014-2024 Google Inc. / Adobe — SIL Open Font License 1.1

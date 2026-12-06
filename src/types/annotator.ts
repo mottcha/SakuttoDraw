@@ -131,7 +131,7 @@ export interface JpFontManifest {
   ranges?: string[];
   chunks: JpFontChunkRef[];
   bizUdpGothic?: FontPackManifest;
-  mochiyPop?: FontPackManifest;
+  jpPop?: FontPackManifest;
   sakuttoCode?: FontPackManifest;
   sakuttoCodeLgLatin?: JpFontChunkRef;
   comicShannsMono500?: FontPackManifest;

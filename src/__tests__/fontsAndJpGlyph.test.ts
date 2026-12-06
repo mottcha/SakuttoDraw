@@ -494,12 +494,12 @@ describe('5-font architecture (all active slots, ligatures, SVG dedup, picker & 
 
     assertUniformBucketAndDisjoint();
 
-    // Nunito replaced by BizUdpGothic; Cascadia uses SakuttoCode-LG; Lilita uses MochiyPop; Comic Shanns uses ComicShannsMono500 + SetoJP
+    // Nunito replaced by BizUdpGothic; Cascadia uses SakuttoCode-LG; Lilita uses JpPop; Comic Shanns uses ComicShannsMono500 + SetoJP
     const nunitoUrls = getFaceSources(registered.get(FONT_FAMILY.Nunito));
     expect(nunitoUrls.every((s) => s.includes('BizUdpGothic'))).toBe(true);
     const lilitaUrls = getFaceSources(registered.get(FONT_FAMILY['Lilita One']));
     expect(lilitaUrls.some((s) => s.includes('Lilita/latin'))).toBe(true);
-    expect(lilitaUrls.some((s) => s.includes('MochiyPop'))).toBe(true);
+    expect(lilitaUrls.some((s) => s.includes('JpPop'))).toBe(true);
     const comicUrls = getFaceSources(registered.get(FONT_FAMILY['Comic Shanns']));
     expect(comicUrls.some((s) => s.includes('ComicShannsMono500'))).toBe(true);
     expect(comicUrls.some((s) => s.includes('SetoJP'))).toBe(true);
@@ -812,7 +812,7 @@ describe('5-font architecture (all active slots, ligatures, SVG dedup, picker & 
     for (const count of fetchCounts.values()) {
       expect(count).toBe(1);
     }
-    expect(Array.from(fetchCounts.keys()).some((u) => u.includes('/fonts/MochiyPop/'))).toBe(true);
+    expect(Array.from(fetchCounts.keys()).some((u) => u.includes('/fonts/JpPop/'))).toBe(true);
     expect(Array.from(fetchCounts.keys()).some((u) => u.includes('/fonts/BizUdpGothic/'))).toBe(true);
     expect(Array.from(fetchCounts.keys()).some((u) => u.includes('/fonts/SakuttoCode/'))).toBe(true);
     expect(Array.from(fetchCounts.keys()).some((u) => u.includes('/fonts/ComicShannsMono500/'))).toBe(true);
@@ -940,7 +940,7 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
 
     expect(getSub('hand-drawn')).toBe('Excalifont + SetoJP');
     expect(getSub('normal')).toBe('BIZ UDPGothic Bold');
-    expect(getSub('pop')).toBe('Lilita One + Mochiy Pop P One');
+    expect(getSub('pop')).toBe('Lilita One + GenSenRounded2 PJP');
     expect(getSub('code')).toBe('SakuttoCode LG');
     expect(getSub('code-hand')).toBe('Comic Shanns (1:2) + SetoJP');
 
@@ -1015,7 +1015,7 @@ describe('FontSettingsPanel UI (5-slot linkage, codeLigatures, other CJK, and li
       'BIZ UDPGothic (Bold)',
       'Nunito',
       'Lilita One',
-      'Mochiy Pop P One',
+      'SakuttoJpPop (subset of GenSenRounded2 PJP Heavy)',
       'SakuttoCode (subset of UDEV Gothic)',
       'SakuttoKoHand (subset of Gamja Flower)',
       'Cascadia Code / Mono',

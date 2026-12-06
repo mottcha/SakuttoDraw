@@ -72,7 +72,7 @@ function getProfileStandardChunks(profile: FontProfile, manifest: JpFontManifest
 }
 
 function getProfilePopChunks(profile: FontProfile, manifest: JpFontManifest): readonly JpFontChunkRef[] {
-  if (profile === 'ja') return manifest.mochiyPop?.chunks ?? [];
+  if (profile === 'ja') return manifest.jpPop?.chunks ?? [];
   if (profile === 'ko') return manifest.profiles?.ko?.pop?.chunks ?? [];
   if (profile === 'zh-CN') return manifest.profiles?.['zh-CN']?.pop?.chunks ?? [];
   if (profile === 'zh-TW') return manifest.profiles?.['zh-TW']?.pop?.chunks ?? [];
