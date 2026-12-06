@@ -45,6 +45,7 @@ import { filterTargetElementsForExport } from './elementOps';
 import { createAutoExportScaleFn } from './exportScale';
 import {
   clearRedactStyleIsolationState,
+  isRedactElement,
   updateRedactStyleIsolationPenColor,
 } from './redactProcessor';
 import { inlinePreSplitFontsIntoSvg } from './svgFontInliner';
@@ -320,6 +321,13 @@ async function renderExportBlob(
   });
 }
 
+export type ExportToastOptions = {
+  variant?: 'default' | 'warning';
+  durationMs?: number;
+};
+
+export type RedactExportNotice = 'embed-skipped' | 'svg-unmasked';
+
 export async function runInstantExportWithApi(
   api: ExcalidrawImperativeAPI | null,
   mode: 'copy' | 'save',
@@ -332,7 +340,7 @@ export async function runInstantExportWithApi(
   }: {
     lang?: AppLang;
     preferJpFont?: boolean;
-    showToast?: (msg: string) => void;
+    showToast?: (msg: string, options?: ExportToastOptions) => void;
     showSaveDialog?: boolean;
   } = {},
 ): Promise<{
@@ -342,6 +350,7 @@ export async function runInstantExportWithApi(
   format?: ExportImageFormat;
   onlySelected?: boolean;
   message?: string;
+  redactNotice?: RedactExportNotice;
   opts?: ExportOpts;
 }> {
   if (!api) {
@@ -365,6 +374,9 @@ export async function runInstantExportWithApi(
   }
 
   const fmt = normalizeFormat(opts.format);
+  const hasRedactElements = elements.some(isRedactElement);
+  const effectiveEmbedScene = opts.embedScene && !hasRedactElements;
+  const skippedEmbedForRedact = opts.embedScene && hasRedactElements;
   const autoScale = createAutoExportScaleFn(elements, files);
   const exportPadding = opts.padding ? 10 : 0;
   const canvasBackgroundColor: string | false = opts.background
@@ -383,9 +395,23 @@ export async function runInstantExportWithApi(
           theme,
           scale: autoScale,
           padding: exportPadding,
-          embedScene: opts.embedScene,
+          embedScene: effectiveEmbedScene,
         },
       });
+      if (skippedEmbedForRedact) {
+        const msg = exportedOnlySelected
+          ? t.toastRedactEmbedSkippedCopiedSelected
+          : t.toastRedactEmbedSkippedCopiedAll;
+        showToast?.(msg, { variant: 'warning' });
+        return {
+          ok: true,
+          mode,
+          onlySelected: exportedOnlySelected,
+          message: msg,
+          redactNotice: 'embed-skipped',
+          opts: { ...opts },
+        };
+      }
       const msg = exportedOnlySelected ? t.toastCopiedSelected : t.toastCopiedAll;
       showToast?.(msg);
       return {
@@ -404,7 +430,7 @@ export async function runInstantExportWithApi(
       theme,
       autoScale,
       exportPadding,
-      embedScene: opts.embedScene,
+      embedScene: effectiveEmbedScene,
       lang,
       preferJpFont,
     };
@@ -436,6 +462,36 @@ export async function runInstantExportWithApi(
     if (!savedToHandle) {
       const blob = await renderExportBlob(targetFmt, renderOpts);
       triggerBlobDownload(blob, suggestedName);
+    }
+
+    if (targetFmt === 'svg' && hasRedactElements) {
+      const msg = t.toastRedactSvgWarning;
+      showToast?.(msg, { variant: 'warning', durationMs: 6500 });
+      return {
+        ok: true,
+        mode,
+        format: targetFmt,
+        onlySelected: exportedOnlySelected,
+        message: msg,
+        redactNotice: 'svg-unmasked',
+        opts: { ...opts },
+      };
+    }
+
+    if (targetFmt === 'png' && skippedEmbedForRedact) {
+      const msg = exportedOnlySelected
+        ? t.toastRedactEmbedSkippedSavedSelected
+        : t.toastRedactEmbedSkippedSavedAll;
+      showToast?.(msg, { variant: 'warning' });
+      return {
+        ok: true,
+        mode,
+        format: targetFmt,
+        onlySelected: exportedOnlySelected,
+        message: msg,
+        redactNotice: 'embed-skipped',
+        opts: { ...opts },
+      };
     }
 
     const msg = exportedOnlySelected ? t.toastSavedSelected : t.toastSavedAll;

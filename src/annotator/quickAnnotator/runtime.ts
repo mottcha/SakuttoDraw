@@ -3,13 +3,14 @@ import { FONT_FAMILY } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import type { AppLang, CanvasBackupMetadata, FontProfile, Prefs } from '../../types/annotator';
 import { EXCALIDRAW_SELECTORS, TESTID_TO_TOOL_TYPE } from '../../excalidraw/domContract';
+import { getMessages } from '../../i18n/messages';
 import { awaitPendingBackupTasks, loadCanvasBackupMeta } from '../../services/canvasBackupDb';
 import { createDefaultPrefs, resolveFontProfile, savePrefs } from '../../services/storageBridge';
 import { silently } from '../../utils/common';
 import { applySakuttoFontOverrides, refreshSceneTextFonts } from '../jpGlyphOverride';
 import { reapplyPeleSvgFontsInScene } from '../peleSvgFontInliner';
 import { REDACT_TOOL_CUSTOM_TYPE } from './constants';
-import { el } from './dom';
+import { el, svgIcon } from './dom';
 
 export const runtime: {
   api: ExcalidrawImperativeAPI | null;
@@ -178,7 +179,17 @@ export function applyCodeLigatures(enabled: boolean): void {
   notifyRuntimeChange();
 }
 
-export function showToast(message: string): void {
+export type ToastVariant = 'default' | 'warning';
+
+export interface ToastOptions {
+  variant?: ToastVariant;
+  durationMs?: number;
+}
+
+const DEFAULT_TOAST_DURATION_MS = 1800;
+const WARNING_TOAST_DURATION_MS = 5500;
+
+export function showToast(message: string, options?: ToastOptions): void {
   if (typeof document === 'undefined' || !document.body) return;
   const host = document.querySelector(EXCALIDRAW_SELECTORS.root) || document.body;
   if (!toastNode?.isConnected || toastNode.parentElement !== host) {
@@ -186,13 +197,52 @@ export function showToast(message: string): void {
     toastNode = el('div', { class: 'exq-toast', role: 'status', 'aria-live': 'polite' });
     host.append(toastNode);
   }
-  toastNode.textContent = message;
+
+  const isWarning = options?.variant === 'warning';
+  const durationMs =
+    options?.durationMs ?? (isWarning ? WARNING_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS);
+
+  toastNode.setAttribute('role', isWarning ? 'alert' : 'status');
+  toastNode.setAttribute('aria-live', isWarning ? 'assertive' : 'polite');
+  toastNode.classList.toggle('exq-toast--warning', isWarning);
+
+  if (isWarning) {
+    const closeLabel = getMessages(runtime.prefs.lang).closeLabel;
+    const iconWrap = el(
+      'span',
+      { class: 'exq-toast-icon', 'aria-hidden': 'true' },
+      svgIcon('alertTriangle', 15, '0 0 24 24', 2),
+    );
+    const textNode = el('span', { class: 'exq-toast-text' }, message);
+    const closeBtn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'exq-toast-close',
+        'aria-label': closeLabel,
+        title: closeLabel,
+      },
+      svgIcon('close', 13, '0 0 24 24', 2.2),
+    );
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = undefined;
+      }
+      toastNode?.classList.remove('exq-toast-show');
+    });
+    toastNode.replaceChildren(iconWrap, textNode, closeBtn);
+  } else {
+    toastNode.replaceChildren(message);
+  }
+
   toastNode.classList.add('exq-toast-show');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastTimer = undefined;
     toastNode?.classList.remove('exq-toast-show');
-  }, 1800);
+  }, durationMs);
 }
 
 export function sendEscape(target: EventTarget = document): void {

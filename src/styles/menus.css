@@ -437,6 +437,38 @@
 .exq-exp-adv-root.exq-open > .exq-exp-adv-nest {
   display: flex;
 }
+.exq-exp-redact-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 4px 3px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: normal;
+  word-break: break-word;
+}
+.exq-exp-redact-note > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.exq-exp-redact-note--warn {
+  background: #fff8e6;
+  color: #6b4400;
+  border: 1px solid rgba(217, 154, 24, 0.45);
+}
+.exq-exp-redact-note--warn > svg {
+  color: #c27803;
+}
+.excalidraw.theme--dark .exq-exp-redact-note--warn {
+  background: rgba(180, 120, 16, 0.18);
+  color: #ffe3a3;
+  border-color: rgba(245, 185, 66, 0.35);
+}
+.excalidraw.theme--dark .exq-exp-redact-note--warn > svg {
+  color: #f5b942;
+}
 
 /* Restore previous canvas two-line MainMenu item + delete button */
 .excalidraw .dropdown-menu .dropdown-menu-item-custom.exq-main-restore-item {

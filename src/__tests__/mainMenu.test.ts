@@ -144,7 +144,7 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
         '直前のキャンバスに戻す',
       );
       expect(restoreBtn?.querySelector('.exq-main-restore-meta')?.textContent).toBe(
-        '15:42 · 8要素',
+        '15:42・8要素',
       );
 
       // Clicking delete triggers runDeletePreviousCanvasBackup without triggering restore
@@ -179,7 +179,7 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
         );
       });
       expect(restoreBtn?.querySelector('.exq-main-restore-meta')?.textContent).toBe(
-        `${expectedMd} · 3要素`,
+        `${expectedMd}・3要素`,
       );
     } finally {
       await act(async () => {
@@ -375,6 +375,39 @@ describe('SakuttoMainMenu restore previous canvas item', () => {
       });
       expect(host.querySelector('[data-exq-export-settings="1"]')?.classList.contains('exq-acc-open')).toBe(true);
       expect(host.querySelector('[data-exq-exp-adv="1"]')?.classList.contains('exq-open')).toBe(true);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  });
+
+  it('shows redact inline notice in export settings only when SVG format is active', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => {
+        root.render(createElement(SakuttoMainMenu, { ...baseProps, resetBackupMeta: null }));
+      });
+
+      // Default: PNG -> notice is not rendered
+      expect(host.querySelector('[data-exq-exp-redact-note="svg"]')).toBeNull();
+
+      // Switch to SVG -> SVG notice appears
+      const svgBtn = host.querySelector('[data-exq-format="svg"]') as HTMLButtonElement;
+      const pngBtn = host.querySelector('[data-exq-format="png"]') as HTMLButtonElement;
+
+      await act(async () => {
+        svgBtn.click();
+      });
+      expect(host.querySelector('[data-exq-exp-redact-note="svg"]')).not.toBeNull();
+
+      // Switch back to PNG -> notice disappears
+      await act(async () => {
+        pngBtn.click();
+      });
+      expect(host.querySelector('[data-exq-exp-redact-note="svg"]')).toBeNull();
     } finally {
       await act(async () => {
         root.unmount();

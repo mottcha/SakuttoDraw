@@ -211,6 +211,16 @@ export function MainMenuExportSettings({ lang }: { lang: AppLang }) {
           </div>
         </div>
 
+        {curFmt === 'svg' && (
+          <div
+            className="exq-exp-redact-note exq-exp-redact-note--warn"
+            data-exq-exp-redact-note="svg"
+          >
+            <Icon name="alertTriangle" size={13} strokeWidth={1.9} />
+            <span>{t.exportRedactSvgNotice}</span>
+          </div>
+        )}
+
         <div className={`exq-exp-adv-root${advOpen ? ' exq-open' : ''}`} data-exq-exp-adv="1">
           <button
             type="button"

@@ -17,6 +17,7 @@ import {
   sanitizeFileBaseName,
 } from '../annotator/apiActions';
 import { filterTargetElementsForExport } from '../annotator/elementOps';
+import { clearToastState, showToast } from '../annotator/quickAnnotator/runtime';
 import { getMessages } from '../i18n/messages';
 import {
   loadCanvasBackup,
@@ -788,5 +789,154 @@ describe('export filtering & apiActions', () => {
     expect(swapFailRes.backupMetaAfter?.elementCount).toBe(1);
     expect(currentElements.map((e) => e.id)).toEqual(['img-r']);
     expect(toastFn).toHaveBeenCalledWith(t.toastResetBackupFailed);
+  });
+
+  it('automatically strips embedScene on PNG copy/save when redact elements are exported and warns on SVG export', async () => {
+    const clipSpy = vi.spyOn(excalidraw, 'exportToClipboard').mockResolvedValue(undefined);
+    const sceneSpy = vi
+      .spyOn(excalidraw, 'exportScene')
+      .mockImplementation(async ({ type }) => {
+        if (type === 'svg') {
+          return document.createElementNS('http://www.w3.org/2000/svg', 'svg') as unknown as SVGSVGElement;
+        }
+        return new Blob(['png'], { type: 'image/png' });
+      });
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-redact-exp');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const elements = [
+        { id: 'img-1', type: 'image', isDeleted: false },
+        {
+          id: 'redact-1',
+          type: 'rectangle',
+          isDeleted: false,
+          customData: { sakuttoRedact: { v: 1, color: '#111111' } },
+        },
+      ];
+      let selectedElementIds: Record<string, true> = {};
+      const mockApi = {
+        getSceneElements: () => elements,
+        getAppState: () => ({ viewBackgroundColor: '#ffffff', selectedElementIds }),
+        getFiles: () => ({}),
+        getName: () => 'secret',
+      } as unknown as ExcalidrawImperativeAPI;
+
+      const baseOpts = loadPrefs(localStorage).exportOpts;
+      const t = getMessages('ja-JP');
+      const toastSpy = vi.fn();
+
+      // 1) PNG copy with embedScene: true and redact element -> failsafe forces embedScene: false + warning toast
+      const copyRes = await runInstantExportWithApi(
+        mockApi,
+        'copy',
+        { ...baseOpts, embedScene: true, format: 'png' },
+        { lang: 'ja-JP', showToast: toastSpy },
+      );
+      expect(copyRes.ok).toBe(true);
+      expect(copyRes.redactNotice).toBe('embed-skipped');
+      expect(clipSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          config: expect.objectContaining({ embedScene: false }),
+        }),
+      );
+      expect(toastSpy).toHaveBeenLastCalledWith(t.toastRedactEmbedSkippedCopiedAll, {
+        variant: 'warning',
+      });
+
+      // 2) PNG save with embedScene: true and redact element -> failsafe forces embedScene: false + warning toast
+      toastSpy.mockClear();
+      const savePngRes = await runInstantExportWithApi(
+        mockApi,
+        'save',
+        { ...baseOpts, embedScene: true, format: 'png' },
+        { lang: 'ja-JP', showToast: toastSpy },
+      );
+      expect(savePngRes.ok).toBe(true);
+      expect(savePngRes.redactNotice).toBe('embed-skipped');
+      expect(sceneSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          type: 'png',
+          config: expect.objectContaining({ embedScene: false }),
+        }),
+      );
+      expect(toastSpy).toHaveBeenLastCalledWith(t.toastRedactEmbedSkippedSavedAll, {
+        variant: 'warning',
+      });
+
+      // 3) SVG save with redact element -> warns that hidden content remains in SVG
+      toastSpy.mockClear();
+      const saveSvgRes = await runInstantExportWithApi(
+        mockApi,
+        'save',
+        { ...baseOpts, embedScene: true, format: 'svg' },
+        { lang: 'ja-JP', showToast: toastSpy },
+      );
+      expect(saveSvgRes.ok).toBe(true);
+      expect(saveSvgRes.redactNotice).toBe('svg-unmasked');
+      expect(sceneSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          type: 'svg',
+          config: expect.objectContaining({ embedScene: false }),
+        }),
+      );
+      expect(toastSpy).toHaveBeenLastCalledWith(t.toastRedactSvgWarning, {
+        variant: 'warning',
+        durationMs: 6500,
+      });
+
+      // 4) onlySelected: true with only non-redact element selected -> no failsafe, embedScene stays true
+      selectedElementIds = { 'img-1': true };
+      toastSpy.mockClear();
+      const selectedCopyRes = await runInstantExportWithApi(
+        mockApi,
+        'copy',
+        { ...baseOpts, onlySelected: true, embedScene: true, format: 'png' },
+        { lang: 'ja-JP', showToast: toastSpy },
+      );
+      expect(selectedCopyRes.ok).toBe(true);
+      expect(selectedCopyRes.redactNotice).toBeUndefined();
+      expect(clipSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          config: expect.objectContaining({ embedScene: true }),
+        }),
+      );
+      expect(toastSpy).toHaveBeenLastCalledWith(t.toastCopiedSelected);
+    } finally {
+      clipSpy.mockRestore();
+      sceneSpy.mockRestore();
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  });
+
+  it('renders warning toast with alert role, warning class, and dismiss button, and resets on default toast', () => {
+    clearToastState();
+    try {
+      showToast('SVG warning message', { variant: 'warning', durationMs: 6000 });
+      const toast = document.querySelector('.exq-toast') as HTMLElement | null;
+      expect(toast).not.toBeNull();
+      expect(toast?.getAttribute('role')).toBe('alert');
+      expect(toast?.getAttribute('aria-live')).toBe('assertive');
+      expect(toast?.classList.contains('exq-toast--warning')).toBe(true);
+      expect(toast?.classList.contains('exq-toast-show')).toBe(true);
+      expect(toast?.querySelector('.exq-toast-text')?.textContent).toBe('SVG warning message');
+
+      const closeBtn = toast?.querySelector('.exq-toast-close') as HTMLButtonElement | null;
+      expect(closeBtn).not.toBeNull();
+      closeBtn?.click();
+      expect(toast?.classList.contains('exq-toast-show')).toBe(false);
+
+      showToast('Normal status');
+      expect(toast?.getAttribute('role')).toBe('status');
+      expect(toast?.getAttribute('aria-live')).toBe('polite');
+      expect(toast?.classList.contains('exq-toast--warning')).toBe(false);
+      expect(toast?.textContent).toBe('Normal status');
+      expect(toast?.querySelector('.exq-toast-close')).toBeNull();
+    } finally {
+      clearToastState();
+    }
   });
 });

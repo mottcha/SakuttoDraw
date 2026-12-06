@@ -163,6 +163,63 @@ body,
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+.exq-toast.exq-toast--warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  background: #fff8e6;
+  color: #5c3a00;
+  border: 1px solid #e6b84c;
+  box-shadow: 0 6px 20px rgba(92, 58, 0, 0.18);
+  text-align: left;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.exq-toast.exq-toast--warning.exq-toast-show {
+  pointer-events: auto;
+}
+.excalidraw.theme--dark .exq-toast.exq-toast--warning {
+  background: #332710;
+  color: #ffe3a3;
+  border: 1px solid #8a6216;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+}
+.exq-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: #c27803;
+}
+.excalidraw.theme--dark .exq-toast-icon {
+  color: #f5b942;
+}
+.exq-toast-text {
+  min-width: 0;
+}
+.exq-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin-left: 2px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+}
+.exq-toast-close:hover {
+  opacity: 1;
+  background: rgba(92, 58, 0, 0.1);
+}
+.excalidraw.theme--dark .exq-toast-close:hover {
+  background: rgba(255, 227, 163, 0.14);
+}
 
 /* Native-matched low-contrast swatch outline & hover highlight */
 .excalidraw .color-picker__button[class*="exq-"]:hover:not(.active) {
