@@ -273,6 +273,12 @@ class BuildJpFontChunksTests(unittest.TestCase):
             self.assertEqual(probe["head"].flags & 0x001C, 0)
             probe.close()
 
+            # Re-running optimize_aa_dir is deterministic/idempotent (recalcTimestamp=False)
+            rc2 = mod.optimize_aa_dir(root)
+            self.assertEqual(rc2, 0)
+            updated2 = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(updated2["chunks"][0]["file"], new_rel)
+
 
 if __name__ == "__main__":
     unittest.main()

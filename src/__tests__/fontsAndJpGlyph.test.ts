@@ -11,6 +11,7 @@ import {
   computeExclusiveFilesForDeletion,
   deleteLanguageFontSet,
   downloadLanguageFontSet,
+  getAllLanguageSetCacheStatuses,
   isLanguageSetCached,
 } from '../annotator/cjkFontManager';
 import {
@@ -193,6 +194,39 @@ describe('cjkFontManager (Japanese / Korean / Chinese manual download & full-key
     });
     expect(delRes.ok).toBe(true);
     expect(delRes.deletedCount).toBe(koCount);
+  });
+
+  it('prunes orphaned legacy MochiyPop cache entries while preserving active manifest chunks', async () => {
+    const memoryCache = new Map<string, Response>();
+    const activeRel = cjkFontManifest.sets.jaPop.files[0];
+    const activeUrl = `http://localhost/${activeRel}`;
+    const legacyUrl = 'http://localhost/fonts/MochiyPop/MochiyPop-00-kana-deadbeef.woff2';
+    const unrelatedUrl = 'http://localhost/fonts/ComicShannsMono500/ComicShannsMono500-00-latin-12345678.woff2';
+
+    memoryCache.set(activeUrl, new Response(new Uint8Array([1]), { status: 200 }));
+    memoryCache.set(legacyUrl, new Response(new Uint8Array([2]), { status: 200 }));
+    memoryCache.set(unrelatedUrl, new Response(new Uint8Array([3]), { status: 200 }));
+
+    const mockCache = {
+      match: vi.fn(async (req: RequestInfo | URL) => memoryCache.get(String(req)) ?? undefined),
+      delete: vi.fn(async (req: RequestInfo | URL) => memoryCache.delete(String(req))),
+      keys: vi.fn(async () => Array.from(memoryCache.keys()).map((url) => ({ url }) as Request)),
+    } as unknown as Cache;
+
+    const mockCacheStorage: CacheStorage = {
+      open: vi.fn(async () => mockCache),
+    } as unknown as CacheStorage;
+
+    await getAllLanguageSetCacheStatuses({
+      cacheStorage: mockCacheStorage,
+      storage: localStorage,
+      baseUrl: 'http://localhost/',
+      pruneStale: true,
+    });
+
+    expect(memoryCache.has(legacyUrl)).toBe(false);
+    expect(memoryCache.has(activeUrl)).toBe(true);
+    expect(memoryCache.has(unrelatedUrl)).toBe(true);
   });
 });
 

@@ -524,7 +524,7 @@ def optimize_aa_dir(target_dir: pathlib.Path) -> int:
         old_path = target_dir / old_name
         if not old_path.is_file():
             raise FileNotFoundError(f"Missing chunk file: {old_path}")
-        font = TTFont(str(old_path))
+        font = TTFont(str(old_path), recalcBBoxes=False, recalcTimestamp=False)
         changed = optimize_ttf_for_windows_aa(font)
         if not changed:
             font.close()
