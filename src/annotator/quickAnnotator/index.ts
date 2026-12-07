@@ -33,6 +33,7 @@ import {
 } from './runtime';
 import { syncMobileShapeActions, syncMobileToolbar, syncToolbar } from './toolbar';
 import { syncTopRightBar } from './topRightBar';
+import { installTouchContextMenuSelectionGuard } from './touchContextMenuGuard';
 
 let observer: MutationObserver | null = null;
 
@@ -75,6 +76,7 @@ export function bootQuickAnnotator(
   const cleanupFastLoadSave = installFastLoadSaveInterceptor();
   const cleanupPrimaryToolGuard = installPrimaryToolRestoreGuard();
   const cleanupUiTextCopy = installUiTextCopyGuard();
+  const cleanupTouchCtxSelection = installTouchContextMenuSelectionGuard();
   const cleanupRedactDrag = installRedactDragController();
   const unregisterSceneReplace = registerSceneReplaceHook(notifyRuntimeChange);
 
@@ -142,6 +144,7 @@ export function bootQuickAnnotator(
     cleanupFastLoadSave();
     cleanupPrimaryToolGuard();
     cleanupUiTextCopy();
+    cleanupTouchCtxSelection();
     cleanupRedactDrag();
     unregisterSceneReplace();
     document.removeEventListener('click', onDocClick);
