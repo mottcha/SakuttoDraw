@@ -266,6 +266,11 @@ export default defineConfig({
               priority: 20,
             },
             {
+              name: 'font-manifests',
+              test: /[\\/]src[\\/]generated[\\/].*\.json$/,
+              priority: 15,
+            },
+            {
               name: 'vendor-excalidraw',
               test: /[\\/]node_modules[\\/]@excalidraw[\\/]excalidraw[\\/]dist[\\/]prod[\\/]index\.js$/,
               priority: 10,
