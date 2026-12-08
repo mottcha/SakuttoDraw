@@ -298,4 +298,13 @@ describe('quickAnnotator desktop DOM sync, language switcher, and layout modes',
       }),
     );
   });
+
+  it('synchronizes document.documentElement.lang across all supported locales', () => {
+    const locales = ['en', 'ja-JP', 'zh-CN', 'zh-TW', 'ko-KR'] as const;
+    for (const locale of locales) {
+      applyLanguage(locale);
+      expect(document.documentElement.lang).toBe(locale);
+      expect(runtime.prefs.lang).toBe(locale);
+    }
+  });
 });

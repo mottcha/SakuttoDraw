@@ -200,6 +200,12 @@ export function App() {
     }
   }, [resolvedTheme]);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = lang;
+    }
+  }, [lang]);
+
   const handleThemeChange = useCallback((nextTheme: ThemeMode) => {
     setThemeMode(nextTheme);
     runtime.prefs.themeMode = nextTheme;

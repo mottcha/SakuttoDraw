@@ -1,6 +1,23 @@
 :root {
   color-scheme: light dark;
   background-color: #ffffff;
+  --exq-ui-font: Assistant, system-ui, BlinkMacSystemFont, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+:root:lang(ja) {
+  --exq-ui-font: Assistant, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+}
+
+:root:lang(zh-CN) {
+  --exq-ui-font: Assistant, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+}
+
+:root:lang(zh-TW) {
+  --exq-ui-font: Assistant, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif;
+}
+
+:root:lang(ko) {
+  --exq-ui-font: Assistant, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif;
 }
 
 :root[data-exq-theme="light"] {
@@ -30,7 +47,12 @@ body,
   overflow: hidden;
 }
 
+.sakutto-app-root {
+  font-family: var(--exq-ui-font);
+}
+
 .excalidraw {
+  --ui-font: var(--exq-ui-font);
   --exq-text-secondary: #686878;
   --exq-z-rubberband: 90;
   --exq-z-popover: 120;
@@ -40,11 +62,18 @@ body,
   --exq-z-toast: 99999;
 }
 
+.excalidraw-tooltip {
+  --ui-font: var(--exq-ui-font);
+}
+
 .excalidraw.theme--dark {
   --exq-text-secondary: #a1a1b5;
 }
 
 /* Inherit Excalidraw UI font across all custom buttons/controls (browser UA resets button font-family) */
+.sakutto-app-root [class*="exq-"] button,
+.sakutto-app-root button[class*="exq-"],
+.sakutto-app-root select[class*="exq-"],
 .excalidraw [class*="exq-"] button,
 .excalidraw button[class*="exq-"],
 .excalidraw select[class*="exq-"],
