@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -90,6 +89,79 @@ const UNUSED_PRECACHE_CHUNK_PREFIXES = [
   'assets/minimap-',
 ];
 
+interface BundleChunkLike {
+  type: 'chunk';
+  fileName: string;
+  isEntry: boolean;
+  imports: string[];
+  dynamicImports: string[];
+}
+
+const excludedPrecacheChunks = new Set<string>();
+
+function createExcludedPrecacheCollectorPlugin() {
+  return {
+    name: 'sakuttodraw-collect-excluded-precache-chunks',
+    generateBundle(_options: unknown, bundle: Record<string, { type: string }>) {
+      excludedPrecacheChunks.clear();
+      const chunks = Object.values(bundle).filter(
+        (item): item is BundleChunkLike => item.type === 'chunk',
+      );
+      for (const chunk of chunks) {
+        if (UNUSED_PRECACHE_CHUNK_PREFIXES.some((prefix) => chunk.fileName.startsWith(prefix))) {
+          excludedPrecacheChunks.add(chunk.fileName);
+        }
+      }
+      // Exclude non-entry shared chunks imported exclusively by already-excluded chunks
+      // (e.g. Rolldown-split HarfBuzz WASM subsetter and minimap shared helpers).
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const usedByIncluded = new Set<string>();
+        for (const chunk of chunks) {
+          if (excludedPrecacheChunks.has(chunk.fileName)) continue;
+          for (const imp of chunk.imports) usedByIncluded.add(imp);
+          for (const imp of chunk.dynamicImports) usedByIncluded.add(imp);
+        }
+        for (const chunk of chunks) {
+          if (chunk.isEntry || excludedPrecacheChunks.has(chunk.fileName)) continue;
+          if (usedByIncluded.has(chunk.fileName)) continue;
+          const importedByExcluded = chunks.some(
+            (c) =>
+              excludedPrecacheChunks.has(c.fileName) &&
+              (c.imports.includes(chunk.fileName) || c.dynamicImports.includes(chunk.fileName)),
+          );
+          if (importedByExcluded) {
+            excludedPrecacheChunks.add(chunk.fileName);
+            changed = true;
+          }
+        }
+      }
+    },
+  };
+}
+
+const EXCALIDRAW_BUNDLE_ID_RE = /@excalidraw[\\/]excalidraw/;
+
+function createLocalFontsOnlyPlugin(name: string) {
+  return {
+    name,
+    transform: {
+      filter: { id: EXCALIDRAW_BUNDLE_ID_RE },
+      handler(code: string) {
+        const stripped = stripExcalidrawCdn(code);
+        if (stripped !== null) {
+          return {
+            code: stripped,
+            map: null,
+          };
+        }
+        return null;
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   define: {
@@ -98,41 +170,13 @@ export default defineConfig({
     __APP_COMMIT_DATE__: JSON.stringify(gitMeta.commitDate),
   },
   optimizeDeps: {
-    esbuildOptions: {
-      plugins: [
-        {
-          name: 'sakuttodraw-dev-local-fonts-only',
-          setup(build) {
-            build.onLoad({ filter: /@excalidraw[\\/]excalidraw[\\/]dist[\\/].*\.js$/ }, async (args) => {
-              const contents = await fs.promises.readFile(args.path, 'utf8');
-              const stripped = stripExcalidrawCdn(contents);
-              if (stripped === null) return null;
-              return {
-                contents: stripped,
-                loader: 'js',
-              };
-            });
-          },
-        },
-      ],
+    rolldownOptions: {
+      plugins: [createLocalFontsOnlyPlugin('sakuttodraw-dev-local-fonts-only')],
     },
   },
   plugins: [
-    {
-      name: 'sakuttodraw-local-fonts-only',
-      transform(code, id) {
-        if (id.includes('@excalidraw/excalidraw')) {
-          const stripped = stripExcalidrawCdn(code);
-          if (stripped !== null) {
-            return {
-              code: stripped,
-              map: null,
-            };
-          }
-        }
-        return null;
-      },
-    },
+    createLocalFontsOnlyPlugin('sakuttodraw-local-fonts-only'),
+    createExcludedPrecacheCollectorPlugin(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -177,7 +221,10 @@ export default defineConfig({
           (entries) => {
             const manifest = entries.filter((entry) => {
               // Exclude unused WASM font subsetter and minimap chunks (keep Mermaid, Pele, and CodeMirror precached)
-              if (UNUSED_PRECACHE_CHUNK_PREFIXES.some((prefix) => entry.url.startsWith(prefix))) {
+              if (
+                UNUSED_PRECACHE_CHUNK_PREFIXES.some((prefix) => entry.url.startsWith(prefix)) ||
+                excludedPrecacheChunks.has(entry.url)
+              ) {
                 return false;
               }
               // Exclude unsupported locale bundles while keeping ja-JP, ko-KR, zh-CN, zh-TW (en is built-in)
@@ -208,6 +255,31 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'font-manifests',
+              test: /[\\/]src[\\/]generated[\\/].*\.json$/,
+              priority: 15,
+            },
+            {
+              name: 'vendor-excalidraw',
+              test: /[\\/]node_modules[\\/]@excalidraw[\\/]excalidraw[\\/]dist[\\/]prod[\\/]index\.js$/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       'roughjs/bin/rough': 'roughjs/bin/rough.js',
@@ -217,7 +289,7 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
+    environment: 'happy-dom',
     globals: true,
     server: {
       deps: {
