@@ -5,6 +5,10 @@ const DIST_DIR = path.resolve(import.meta.dirname, '..', 'dist');
 const TEXT_EXT_RE = /\.(?:html|js|mjs|css|json|svg|txt|webmanifest)$/i;
 const FORBIDDEN_PATH_RE = /[A-Za-z]:[/\\]Users[/\\]|\/Users\/[A-Za-z0-9._-]+\//;
 const FORBIDDEN_SW_PATTERNS = [/minimap/i, /subset-shared/i, /subset-worker/i];
+const FORBIDDEN_SW_JS_CONTENT_PATTERNS = [
+  { label: 'WASM font subsetter (hb_subset)', pattern: /hb_subset_input_create_or_fail/ },
+  { label: 'minimap internals (createMinimapEndpoint)', pattern: /createMinimapEndpoint/ },
+];
 
 function walkFiles(dir) {
   const out = [];
@@ -57,6 +61,17 @@ const swCode = fs.readFileSync(swPath, 'utf8');
 for (const pat of FORBIDDEN_SW_PATTERNS) {
   if (pat.test(swCode)) {
     fail(`dist/sw.js contains excluded chunk reference matching ${pat}`);
+  }
+}
+for (const match of swCode.matchAll(/url:"([^"]+\.js)"/g)) {
+  const relUrl = match[1];
+  const chunkPath = path.join(DIST_DIR, relUrl);
+  if (!fs.existsSync(chunkPath)) continue;
+  const chunkCode = fs.readFileSync(chunkPath, 'utf8');
+  for (const { label, pattern } of FORBIDDEN_SW_JS_CONTENT_PATTERNS) {
+    if (pattern.test(chunkCode)) {
+      fail(`dist/sw.js precaches ${relUrl} containing excluded ${label}`);
+    }
   }
 }
 
