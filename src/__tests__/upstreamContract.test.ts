@@ -145,6 +145,13 @@ describe('upstream contracts & architecture invariants', () => {
     expect(baseCss).toContain('color-scheme: light dark;');
     expect(baseCss).toContain(':root[data-exq-theme="light"]');
     expect(baseCss).toContain(':root[data-exq-theme="dark"]');
+    expect(baseCss).toContain('--exq-ui-font:');
+    expect(baseCss).toContain(':root:lang(ja)');
+    expect(baseCss).toContain(':root:lang(zh-CN)');
+    expect(baseCss).toContain(':root:lang(zh-TW)');
+    expect(baseCss).toContain(':root:lang(ko)');
+    expect(baseCss).toContain('.excalidraw-tooltip');
+    expect(baseCss).toContain('--ui-font: var(--exq-ui-font);');
   });
 
   it('keeps generated manifests, domContract tool map, vite config, and ICON_DEFS consistent', () => {
