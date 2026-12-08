@@ -43,7 +43,7 @@ SakuttoDraw を保守・改修する際の設計方針と不変条件（Invarian
 
 - `index.html` の CSP は `script-src 'self'`（`'unsafe-eval'` / `'wasm-unsafe-eval'` 不可）、`connect-src 'self' blob: data:`、`font-src 'self' data:`、`frame-src 'none'` / `child-src 'none'` / `object-src 'none'` を維持し、インライン `<script>` を置かない。
 - `src/main.tsx` は `import './initAssetPath'` の後に `await import('./App')` を動的インポートする順序を維持する（静的 `import` にすると `EXCALIDRAW_ASSET_PATH` 設定前に `@excalidraw/excalidraw` が評価される）。
-- `vite.config.ts` の `stripExcalidrawCdn`（`https://esm.sh/...` フォールバック URL 除去）は本番 Rollup `transform` と開発 `optimizeDeps.esbuildOptions.plugins` の両方で適用し続ける。
+- `vite.config.ts` の `stripExcalidrawCdn`（`https://esm.sh/...` フォールバック URL 除去）は本番 Rolldown `transform` と開発 `optimizeDeps.rolldownOptions.plugins` の両方で適用し続ける。
 
 ## 4. WASM 不使用の SVG フォント埋め込み
 

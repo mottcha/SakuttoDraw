@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -90,6 +89,27 @@ const UNUSED_PRECACHE_CHUNK_PREFIXES = [
   'assets/minimap-',
 ];
 
+const EXCALIDRAW_BUNDLE_ID_RE = /@excalidraw[\\/]excalidraw/;
+
+function createLocalFontsOnlyPlugin(name: string) {
+  return {
+    name,
+    transform: {
+      filter: { id: EXCALIDRAW_BUNDLE_ID_RE },
+      handler(code: string) {
+        const stripped = stripExcalidrawCdn(code);
+        if (stripped !== null) {
+          return {
+            code: stripped,
+            map: null,
+          };
+        }
+        return null;
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   define: {
@@ -98,41 +118,12 @@ export default defineConfig({
     __APP_COMMIT_DATE__: JSON.stringify(gitMeta.commitDate),
   },
   optimizeDeps: {
-    esbuildOptions: {
-      plugins: [
-        {
-          name: 'sakuttodraw-dev-local-fonts-only',
-          setup(build) {
-            build.onLoad({ filter: /@excalidraw[\\/]excalidraw[\\/]dist[\\/].*\.js$/ }, async (args) => {
-              const contents = await fs.promises.readFile(args.path, 'utf8');
-              const stripped = stripExcalidrawCdn(contents);
-              if (stripped === null) return null;
-              return {
-                contents: stripped,
-                loader: 'js',
-              };
-            });
-          },
-        },
-      ],
+    rolldownOptions: {
+      plugins: [createLocalFontsOnlyPlugin('sakuttodraw-dev-local-fonts-only')],
     },
   },
   plugins: [
-    {
-      name: 'sakuttodraw-local-fonts-only',
-      transform(code, id) {
-        if (id.includes('@excalidraw/excalidraw')) {
-          const stripped = stripExcalidrawCdn(code);
-          if (stripped !== null) {
-            return {
-              code: stripped,
-              map: null,
-            };
-          }
-        }
-        return null;
-      },
-    },
+    createLocalFontsOnlyPlugin('sakuttodraw-local-fonts-only'),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
