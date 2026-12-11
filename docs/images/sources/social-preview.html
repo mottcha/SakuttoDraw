@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, initial-scale=1.0" />
+    <title>SakuttoDraw Social Preview Generator (1280x640)</title>
+    <style>
+      :root {
+        --brand: #c2255c;
+        --brand-bright: #d6336c;
+        --brand-deep: #a61e4d;
+        --brand-soft: rgba(194, 37, 92, 0.10);
+        --excalidraw-purple: #6965db;
+        --ink-900: #0f172a;
+        --ink-800: #1e293b;
+        --ink-600: #334155;
+        --ink-500: #64748b;
+        --canvas-bg: #f8f9fa;
+        --font-display: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        --font-hand-en: 'SakuttoExcalifont', 'Comic Sans MS', cursive;
+        --font-hand-ja: 'SakuttoHandJA', 'SakuttoExcalifont', sans-serif;
+        --font-hand-ko: 'SakuttoHandKO', 'SakuttoExcalifont', sans-serif;
+        --font-hand-zhcn: 'SakuttoHandZHCN', 'SakuttoExcalifont', sans-serif;
+        --font-hand-zhtw: 'SakuttoHandZHTW', 'SakuttoExcalifont', sans-serif;
+        --font-sans-ja: 'SakuttoSansJA', var(--font-display);
+        --font-sans-ko: 'SakuttoSansKO', var(--font-display);
+        --font-sans-zhcn: 'SakuttoSansZHCN', var(--font-display);
+        --font-sans-zhtw: 'SakuttoSansZHTW', var(--font-display);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background: #f3f1f6;
+        font-family: var(--font-display);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      .card {
+        position: relative;
+        width: 1280px;
+        height: 640px;
+        padding: 76px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 12% 14%, rgba(214, 51, 108, 0.085) 0%, transparent 46%),
+          radial-gradient(circle at 86% 88%, rgba(105, 101, 219, 0.08) 0%, transparent 48%),
+          linear-gradient(135deg, #fbfafc 0%, #f4f2f7 52%, #eeeaf3 100%);
+      }
+
+      .card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(100, 116, 139, 0.18) 1.25px, transparent 1.25px);
+        background-size: 22px 22px;
+        pointer-events: none;
+      }
+
+      .card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 1.5px solid rgba(15, 23, 42, 0.08);
+        pointer-events: none;
+      }
+
+      .top-accent {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: linear-gradient(90deg, var(--brand-bright) 0%, var(--brand) 55%, var(--excalidraw-purple) 100%);
+      }
+
+      /* Safe area guide (visible only with ?guide=1) */
+      .safe-guide {
+        display: none;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 999;
+      }
+
+      body.show-guide .safe-guide {
+        display: block;
+      }
+
+      .safe-guide-box {
+        position: absolute;
+        inset: 76px;
+        border: 2px dashed rgba(220, 38, 38, 0.85);
+        box-shadow: 0 0 0 76px rgba(220, 38, 38, 0.09);
+      }
+
+      .layout {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: 444px 1fr;
+        gap: 28px;
+        width: 1128px;
+        height: 488px;
+        align-items: center;
+      }
+
+      /* ================= Left Column ================= */
+      .left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 40px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .brand-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 15px;
+        box-shadow: 0 10px 24px rgba(194, 37, 92, 0.28);
+        flex-shrink: 0;
+      }
+
+      .brand-name {
+        font-family: var(--font-display);
+        font-size: 54px;
+        font-weight: 800;
+        letter-spacing: -0.036em;
+        color: var(--ink-900);
+        line-height: 1;
+      }
+
+      .headline {
+        font-family: var(--font-display);
+        font-size: 54px;
+        font-weight: 800;
+        line-height: 1.16;
+        letter-spacing: -0.034em;
+        color: var(--ink-800);
+      }
+
+      .headline-accent {
+        position: relative;
+        display: inline-block;
+        color: var(--brand);
+      }
+
+      .headline-underline {
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        bottom: -15px;
+        width: calc(100% + 4px);
+        height: 18px;
+        overflow: visible;
+      }
+
+      .meta-block {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 6px;
+      }
+
+      .lang-line {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--ink-900);
+        white-space: nowrap;
+      }
+
+      .lang-item.ja { font-family: var(--font-sans-ja); }
+      .lang-item.ko { font-family: var(--font-sans-ko); }
+      .lang-item.zhcn { font-family: var(--font-sans-zhcn); }
+
+      .meta-sep {
+        color: var(--brand);
+        font-weight: 700;
+        opacity: 0.65;
+      }
+
+      .trust-line {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-family: var(--font-display);
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: var(--ink-600);
+        white-space: nowrap;
+      }
+
+      .trust-sep {
+        color: #94a3b8;
+        font-weight: 800;
+      }
+
+      /* ================= Right Column ================= */
+      .stage {
+        position: relative;
+        width: 656px;
+        height: 488px;
+      }
+
+      .canvas-window {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 632px;
+        height: 316px;
+        border-radius: 20px;
+        background: var(--canvas-bg);
+        border: 1.5px solid #d8e0eb;
+        box-shadow:
+          0 22px 46px rgba(15, 23, 42, 0.11),
+          0 4px 12px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+      }
+
+      /* Floating SakuttoDraw top chrome (larger, crisp icons) */
+      .app-chrome {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px 0;
+        z-index: 4;
+      }
+
+      .chrome-pill {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 7px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+      }
+
+      .tool-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #334155;
+      }
+
+      .tool-btn.active {
+        background: #fce7f3;
+        color: var(--brand);
+      }
+
+      .tool-btn.redact-btn {
+        background: #eef2f6;
+        color: #0f172a;
+      }
+
+      .tool-btn.primary {
+        background: var(--excalidraw-purple);
+        color: #ffffff;
+      }
+
+      .tool-btn svg {
+        width: 17px;
+        height: 17px;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      .tool-btn.redact-btn svg rect {
+        fill: currentColor;
+      }
+
+      .color-swatch {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: var(--brand);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1px rgba(194, 37, 92, 0.35);
+      }
+
+      /* Macro Close-up Annotated Screenshot UI */
+      .mock-ui {
+        position: absolute;
+        top: 94px;
+        left: 24px;
+        width: 392px;
+        background: #ffffff;
+        border: 1.5px solid #dde4ee;
+        border-radius: 14px;
+        padding: 12px 16px 13px;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+        z-index: 2;
+      }
+
+      .mock-field {
+        margin-bottom: 11px;
+      }
+
+      .mock-field:last-child {
+        margin-bottom: 0;
+      }
+
+      .mock-label {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 5px;
+      }
+
+      .token-input {
+        height: 44px;
+        border-radius: 10px;
+        border: 1.5px solid #cbd5e1;
+        background: #f8fafc;
+        padding: 6px 9px;
+        display: flex;
+        align-items: center;
+      }
+
+      .blackout-bar {
+        width: 84%;
+        height: 30px;
+        border-radius: 5px;
+        background: #0f172a;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+      }
+
+      .scopes-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .scope-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 13px;
+        border-radius: 10px;
+        font-size: 19px;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .scope-chip.checked {
+        background: #eff6ff;
+        border: 1.25px solid #bfdbfe;
+        color: #1d4ed8;
+      }
+
+      .scope-chip.target {
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        color: #0f172a;
+      }
+
+      .check-box {
+        width: 18px;
+        height: 18px;
+        border-radius: 4.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 900;
+        flex-shrink: 0;
+      }
+
+      .scope-chip.checked .check-box {
+        background: #2563eb;
+        color: #ffffff;
+      }
+
+      .scope-chip.target .check-box {
+        border: 2px solid #94a3b8;
+        background: #ffffff;
+      }
+
+      /* Hand-drawn Crimson Arrows & Highlight Box */
+      .annotations-svg {
+        position: absolute;
+        inset: 0;
+        width: 632px;
+        height: 316px;
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .callout {
+        position: absolute;
+        z-index: 6;
+        font-family: var(--font-hand-en);
+        color: var(--brand);
+        font-weight: 400;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+
+      .callout-1 {
+        top: 53px;
+        left: 42px;
+        font-size: 36px;
+      }
+
+      .callout-2 {
+        top: 106px;
+        left: 444px;
+        font-size: 35px;
+      }
+
+      /* ================= Foreground Preferred Fonts Card (Large 2x2 Grid) ================= */
+      .fonts-card {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 592px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.99);
+        border: 1.5px solid rgba(194, 37, 92, 0.34);
+        box-shadow:
+          0 20px 44px rgba(15, 23, 42, 0.16),
+          0 4px 12px rgba(15, 23, 42, 0.06),
+          0 0 0 4px rgba(194, 37, 92, 0.06);
+        padding: 11px 15px 13px;
+        z-index: 10;
+      }
+
+      .fonts-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 7px;
+        margin-bottom: 9px;
+        border-bottom: 1.5px solid #f1f5f9;
+      }
+
+      .fonts-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--ink-900);
+        letter-spacing: -0.015em;
+      }
+
+      .fonts-card-title svg {
+        width: 20px;
+        height: 20px;
+        stroke: var(--brand);
+        stroke-width: 2.3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      .fonts-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+      }
+
+      .font-tile {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 14px 8px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1.25px solid #e6ecf4;
+      }
+
+      .font-tile.highlighted {
+        background: #fff4f8;
+        border-color: rgba(194, 37, 92, 0.30);
+      }
+
+      .font-profile-tag {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-500);
+        white-space: nowrap;
+        line-height: 1.2;
+      }
+
+      .font-tile.highlighted .font-profile-tag {
+        color: var(--brand);
+      }
+
+      .font-profile-tag.ja { font-family: var(--font-sans-ja); }
+      .font-profile-tag.ko { font-family: var(--font-sans-ko); }
+      .font-profile-tag.zhcn { font-family: var(--font-sans-zhcn); }
+      .font-profile-tag.zhtw { font-family: var(--font-sans-zhtw); }
+
+      .font-sample {
+        line-height: 1.15;
+        color: var(--ink-900);
+        white-space: nowrap;
+      }
+
+      .font-tile.highlighted .font-sample {
+        color: var(--brand-deep);
+      }
+
+      .font-sample.ja {
+        font-family: var(--font-hand-ja);
+        font-size: 33px;
+      }
+
+      .font-sample.ko {
+        font-family: var(--font-hand-ko);
+        font-size: 35px;
+      }
+
+      .font-sample.zhcn {
+        font-family: var(--font-hand-zhcn);
+        font-size: 34px;
+      }
+
+      .font-sample.zhtw {
+        font-family: var(--font-hand-zhtw);
+        font-size: 33px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" data-ready="false">
+      <div class="top-accent"></div>
+
+      <div class="safe-guide" aria-hidden="true">
+        <div class="safe-guide-box"></div>
+      </div>
+
+      <div class="layout">
+        <!-- Left Column: Brand + Bold 2-line Headline + Large Typographic Metadata -->
+        <section class="left">
+          <div class="brand">
+            <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#c2255c" />
+              <path d="M16 44L44 16M44 16H26M44 16V34" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+              <rect x="14" y="14" width="36" height="36" rx="6" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="6 5" fill="none" opacity="0.85" />
+            </svg>
+            <div class="brand-name">SakuttoDraw</div>
+          </div>
+
+          <h1 class="headline">
+            Annotate<br />
+            <span class="headline-accent">
+              screenshots.
+              <svg class="headline-underline" viewBox="0 0 280 20" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M2 7 C 72 2.8, 198 2.2, 278 6.4" stroke="#c2255c" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.72" />
+                <path d="M12 15.2 C 88 11.2, 190 10.6, 266 14" stroke="#c2255c" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0.54" />
+              </svg>
+            </span>
+          </h1>
+
+          <div class="meta-block">
+            <div class="lang-line">
+              <span class="lang-item ja">日本語</span>
+              <span class="meta-sep">/</span>
+              <span class="lang-item ko">한국어</span>
+              <span class="meta-sep">/</span>
+              <span class="lang-item zhcn">中文</span>
+            </div>
+            <div class="trust-line">
+              <span>Local-first</span>
+              <span class="trust-sep">·</span>
+              <span>Offline PWA</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Column: Macro Annotated Canvas + Large 2x2 Preferred Fonts Card -->
+        <section class="stage">
+          <div class="canvas-window">
+            <!-- SakuttoDraw floating top chrome -->
+            <div class="app-chrome">
+              <div class="chrome-pill">
+                <span class="color-swatch" aria-hidden="true"></span>
+              </div>
+
+              <div class="chrome-pill">
+                <!-- Pen -->
+                <span class="tool-btn active">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </span>
+                <!-- Text -->
+                <span class="tool-btn">
+                  <svg viewBox="0 0 24 24">
+                    <polyline points="4 7 4 4 20 4 20 7" />
+                    <line x1="9" y1="20" x2="15" y2="20" />
+                    <line x1="12" y1="4" x2="12" y2="20" />
+                  </svg>
+                </span>
+                <!-- Rectangle -->
+                <span class="tool-btn">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="16" height="16" rx="2.5" />
+                  </svg>
+                </span>
+                <!-- Arrow -->
+                <span class="tool-btn">
+                  <svg viewBox="0 0 24 24">
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="13 6 19 12 13 18" />
+                  </svg>
+                </span>
+                <!-- Blackout / Redact -->
+                <span class="tool-btn redact-btn">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="4" y="5" width="16" height="14" rx="2.5" />
+                  </svg>
+                </span>
+              </div>
+
+              <div class="chrome-pill">
+                <!-- One-click Copy -->
+                <span class="tool-btn primary">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                </span>
+                <!-- Download -->
+                <span class="tool-btn">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <!-- Macro Close-up Screenshot UI -->
+            <div class="mock-ui">
+              <div class="mock-field">
+                <div class="mock-label">Secret Token</div>
+                <div class="token-input">
+                  <div class="blackout-bar" aria-label="Redacted token"></div>
+                </div>
+              </div>
+
+              <div class="mock-field">
+                <div class="scopes-row">
+                  <span class="scope-chip checked">
+                    <span class="check-box">✓</span>
+                    <span>read</span>
+                  </span>
+                  <span class="scope-chip target">
+                    <span class="check-box"></span>
+                    <span>items:write</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bold Hand-drawn Crimson Arrows & Highlight Box -->
+            <svg class="annotations-svg" viewBox="0 0 632 316" fill="none" aria-hidden="true">
+              <!-- Arrow 1: from "Redact!" down to the giant blackout bar -->
+              <path
+                d="M174 88 C 194 104, 198 122, 190 142"
+                stroke="#c2255c"
+                stroke-width="4.8"
+                stroke-linecap="round"
+              />
+              <path
+                d="M179 130 L 188 147 L 204 135"
+                stroke="#c2255c"
+                stroke-width="4.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Hand-drawn rounded box around items:write -->
+              <path
+                d="M168 183 C 226 180, 292 180, 342 183 C 350 184, 353 189, 353 205 C 353 220, 351 230, 343 234 C 290 237, 222 237, 167 234 C 159 233, 156 225, 156 209 C 156 193, 159 184, 168 183 Z"
+                stroke="#c2255c"
+                stroke-width="4.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Arrow 2: from "Fix here!" curving smoothly into items:write box -->
+              <path
+                d="M500 152 C 480 194, 432 209, 364 209"
+                stroke="#c2255c"
+                stroke-width="4.8"
+                stroke-linecap="round"
+              />
+              <path
+                d="M378 197 L 360 209 L 378 221"
+                stroke="#c2255c"
+                stroke-width="4.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+
+            <div class="callout callout-1">Redact!</div>
+            <div class="callout callout-2">Fix here!</div>
+          </div>
+
+          <!-- Foreground Floating "Preferred Fonts" Profile Card (Large 2x2 Grid) -->
+          <aside class="fonts-card" aria-label="Preferred Fonts CJK Showcase">
+            <div class="fonts-card-header">
+              <div class="fonts-card-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3.5 19 7.8 5.5 12.1 19" />
+                  <path d="M4.9 14.5h5.8" />
+                  <circle cx="17.5" cy="15.5" r="3.2" />
+                  <path d="M20.7 12.3v6.4" />
+                </svg>
+                <span>Preferred Fonts</span>
+              </div>
+            </div>
+
+            <div class="fonts-grid">
+              <div class="font-tile highlighted">
+                <span class="font-profile-tag ja">日本語</span>
+                <span class="font-sample ja">ここ修正！</span>
+              </div>
+              <div class="font-tile">
+                <span class="font-profile-tag ko">한국어</span>
+                <span class="font-sample ko">여기 수정!</span>
+              </div>
+              <div class="font-tile">
+                <span class="font-profile-tag zhcn">简体中文</span>
+                <span class="font-sample zhcn">这里修改！</span>
+              </div>
+              <div class="font-tile">
+                <span class="font-profile-tag zhtw">繁體中文</span>
+                <span class="font-sample zhtw">這裡修改！</span>
+              </div>
+            </div>
+          </aside>
+        </section>
+      </div>
+    </main>
+
+    <script type="module">
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('guide') === '1') {
+        document.body.classList.add('show-guide');
+      }
+
+      // Resolve repo root from /docs/images/sources/social-preview.html
+      const ROOT = new URL('../../../', window.location.href).href;
+      const PUBLIC_BASE = `${ROOT}public/`;
+
+      function parseRange(rangeStr) {
+        const intervals = [];
+        for (const raw of String(rangeStr || '').split(',')) {
+          const p = raw.trim().replace(/^U\+/i, '');
+          if (!p) continue;
+          if (p.includes('-')) {
+            const [a, b] = p.split('-').map((x) => Number.parseInt(x, 16));
+            if (!Number.isNaN(a) && !Number.isNaN(b)) intervals.push([a, b]);
+          } else {
+            const cp = Number.parseInt(p, 16);
+            if (!Number.isNaN(cp)) intervals.push([cp, cp]);
+          }
+        }
+        return intervals;
+      }
+
+      function rangeMatchesText(rangeStr, text) {
+        const intervals = parseRange(rangeStr);
+        for (const ch of text) {
+          const cp = ch.codePointAt(0);
+          for (const [a, b] of intervals) {
+            if (cp >= a && cp <= b) return true;
+          }
+        }
+        return false;
+      }
+
+      async function registerPackFromManifest(familyName, packDir, sampleText, weight = '400') {
+        const res = await fetch(`${ROOT}assets/fonts/${packDir}/manifest.json`);
+        if (!res.ok) throw new Error(`Failed to fetch manifest for ${packDir}`);
+        const manifest = await res.json();
+        const loaders = [];
+        for (const chunk of manifest.chunks || []) {
+          if (sampleText && !rangeMatchesText(chunk.unicodeRange, sampleText)) continue;
+          const fileName = String(chunk.file).split('/').pop();
+          const url = `${ROOT}assets/fonts/${packDir}/${fileName}`;
+          const face = new FontFace(familyName, `url("${url}") format("woff2")`, {
+            weight,
+            unicodeRange: chunk.unicodeRange || 'U+0-10FFFF',
+          });
+          document.fonts.add(face);
+          loaders.push(face.load());
+        }
+        await Promise.all(loaders);
+      }
+
+      async function registerUpstreamFonts(xiaolaiFamilyName, sampleText) {
+        const cjkRes = await fetch(`${ROOT}src/generated/cjkFontManifest.json`);
+        if (!cjkRes.ok) throw new Error('Failed to fetch cjkFontManifest.json');
+        const cjk = await cjkRes.json();
+        const zhFiles = cjk?.sets?.zh?.files || [];
+
+        const matched = [];
+        try {
+          const prodRes = await fetch(`${ROOT}node_modules/@excalidraw/excalidraw/dist/prod/index.js`);
+          if (prodRes.ok) {
+            const indexText = await prodRes.text();
+            const uniqueChunks = [...new Set([...indexText.matchAll(/chunk-[A-Z0-9]+\.js/g)].map((m) => m[0]))];
+            for (const chunkName of uniqueChunks) {
+              const cr = await fetch(`${ROOT}node_modules/@excalidraw/excalidraw/dist/prod/${chunkName}`);
+              if (!cr.ok) continue;
+              const code = await cr.text();
+              if (!code.includes('./fonts/Xiaolai/')) continue;
+              const varMap = new Map();
+              for (const m of code.matchAll(/(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*"(\.\/fonts\/[^"]+)"/g)) {
+                varMap.set(m[1], m[2].replace(/^\.\//, ''));
+              }
+              for (const m of code.matchAll(/\{uri:([A-Za-z_$][\w$]*),descriptors:\{([^}]+)\}\}/g)) {
+                const uri = varMap.get(m[1]);
+                if (!uri) continue;
+                const rm = m[2].match(/unicodeRange:"([^"]+)"/);
+                if (!rm) continue;
+                if (uri.startsWith('fonts/Xiaolai/') && rangeMatchesText(rm[1], sampleText)) {
+                  matched.push({ uri, unicodeRange: rm[1] });
+                }
+                if (
+                  uri.startsWith('fonts/Excalifont/') &&
+                  rangeMatchesText(rm[1], '1234567890AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz.! ')
+                ) {
+                  const face = new FontFace('SakuttoExcalifont', `url("${PUBLIC_BASE}${uri}") format("woff2")`, {
+                    unicodeRange: rm[1],
+                  });
+                  document.fonts.add(face);
+                  await face.load();
+                }
+              }
+              break;
+            }
+          }
+        } catch {
+          // Fallback below
+        }
+
+        if (matched.length > 0) {
+          await Promise.all(
+            matched.map((item) => {
+              const face = new FontFace(xiaolaiFamilyName, `url("${PUBLIC_BASE}${item.uri}") format("woff2")`, {
+                unicodeRange: item.unicodeRange,
+              });
+              document.fonts.add(face);
+              return face.load();
+            }),
+          );
+        } else {
+          await Promise.all(
+            zhFiles.map((rel) => {
+              const face = new FontFace(xiaolaiFamilyName, `url("${PUBLIC_BASE}${rel}") format("woff2")`);
+              document.fonts.add(face);
+              return face.load();
+            }),
+          );
+        }
+      }
+
+      async function bootFonts() {
+        await Promise.all([
+          registerPackFromManifest('SakuttoHandJA', 'SetoJP', '日本語ここ修正！'),
+          registerPackFromManifest('SakuttoHandKO', 'KoHand', '한국어여기수정!'),
+          registerPackFromManifest('SakuttoHandZHTW', 'TwHand', '繁體中文這裡修改！'),
+          registerPackFromManifest('SakuttoSansJA', 'BizUdpGothic', '日本語', '700'),
+          registerPackFromManifest('SakuttoSansKO', 'KoSans', '한국어', '700'),
+          registerPackFromManifest('SakuttoSansZHCN', 'ScSans', '简体中文', '700'),
+          registerPackFromManifest('SakuttoSansZHTW', 'TwSans', '繁體中文', '700'),
+          registerUpstreamFonts('SakuttoHandZHCN', '简体中文这里修改！'),
+        ]);
+        await document.fonts.ready;
+        document.querySelector('.card').setAttribute('data-ready', 'true');
+      }
+
+      bootFonts().catch((err) => {
+        console.error('[social-preview] Font boot failed:', err);
+        document.querySelector('.card').setAttribute('data-ready', 'error');
+      });
+    </script>
+  </body>
+</html>
