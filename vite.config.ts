@@ -90,6 +90,8 @@ const UNUSED_PRECACHE_CHUNK_PREFIXES = [
   'assets/minimap-',
 ];
 
+const EXCLUDED_PRECACHE_EXACT_URLS = new Set(['social-preview.png']);
+
 export default defineConfig({
   base: './',
   define: {
@@ -176,6 +178,10 @@ export default defineConfig({
         manifestTransforms: [
           (entries) => {
             const manifest = entries.filter((entry) => {
+              // Exclude OGP social preview image from offline PWA precache
+              if (EXCLUDED_PRECACHE_EXACT_URLS.has(entry.url)) {
+                return false;
+              }
               // Exclude unused WASM font subsetter and minimap chunks (keep Mermaid, Pele, and CodeMirror precached)
               if (UNUSED_PRECACHE_CHUNK_PREFIXES.some((prefix) => entry.url.startsWith(prefix))) {
                 return false;
